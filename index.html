@@ -277,6 +277,9 @@ nav button{font-size:12px}
  .compact .rate button{min-height:46px;font-size:14px}
  .compact #knewRow,.compact #okRow{position:fixed;left:8px;right:8px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:8;width:auto!important;margin:0 auto!important;max-width:720px!important;background:var(--card2);box-shadow:0 8px 24px rgba(0,0,0,.4)}
  .compact #mini{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+ .compact #mini:not(.on){transform:translateY(-220%)}
+ .compact .rate{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}
+ .compact .rate button{padding:0 4px;font-size:13px!important;min-height:48px}
  .compact #lyrBox{max-height:120px}
  body.compact{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
  .compact #toast{top:72px}
