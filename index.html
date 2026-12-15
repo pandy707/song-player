@@ -473,7 +473,7 @@ function renderList(){
   $('#stat').textContent=`${Object.keys(fav).length} ♥ · ${songs.filter(s=>likes(s.id)).length} liked · ${left} new`;
   const un=pending().length;$('#unsent').textContent=un?`${un} new since last copy`:'Nothing new';
   const v=base().filter(fits);
-  $('#lh').textContent={un:'Up next',all:'All songs',fav:'Favorites',like:'Liked',ok:"It's ok",nah:"Nah'd",blk:'Hidden artists'}[S.show]+` (${v.length})`;
+  $('#lh').textContent={un:'Up next',all:'All songs',fav:'Favorites',like:'Liked',new:'Liked, not in your Musi',ok:"It's ok",nah:"Nah'd",blk:'Hidden artists'}[S.show]+` (${v.length})`;
   $('#list').innerHTML=v.length?v.map(x=>{const t=tag(x);return `<li data-id="${esc(x.id)}" class="${mode==='rec'&&x.id===cur?'cur':''}"><img loading="lazy" decoding="async" alt="" src="${thumb(x.vid)}"><span class="t"><b>${hid(x)?'🙈 Hidden song':esc(x.title)}</b><span>${hid(x)?'':esc(x.artist)+' · '}${esc(x.genre)}</span></span>${art[ak(x)]==='up'?'<span class="h" title="Artist you like">👍</span>':''}${fav[x.id]?'<span class="h" aria-label="Favorite">♥</span>':''}${t?`<span class="r ${t[0]}">${esc(t[1])}</span>`:''}<button class="qadd" data-q="r:${esc(x.id)}" aria-label="Add to queue">＋</button></li>`}).join(''):'<p class="empty">Nothing here.</p>';
 }
 function renderPl(){
