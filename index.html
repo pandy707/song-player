@@ -261,6 +261,36 @@ nav button{font-size:12px}
 .wall #list li .qadd,.wall #plist li .qadd{align-self:flex-end;margin-top:-34px}
 .wall #list.selm li::before{position:absolute;top:12px;left:12px;z-index:2;background:rgba(0,0,0,.5)}
 #fWeb{margin:6px 8px}
+#upWrap,#uiMore{display:none}
+.compact #uiMore{display:block;min-height:40px;font-size:14px;font-weight:800;background:var(--glass)}
+.compact:not(.uiOpen) #now .acts,.compact:not(.uiOpen) #now .tools,.compact:not(.uiOpen) #artRow,.compact:not(.uiOpen) #why{display:none}
+.upH{margin:0 2px 4px;color:var(--dim);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+#upStrip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#upStrip li{flex:0 0 116px;flex-direction:column;align-items:stretch;gap:4px;padding:4px;background:var(--glass);border:1px solid var(--line);content-visibility:visible}
+#upStrip img{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:8px}
+#upStrip b{font-size:12px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#upStrip .q{color:var(--acc);font-size:11px;font-weight:800}
+/* Phone */
+@media(max-width:999px){
+ .compact #upWrap{display:block}
+ .compact .rate{position:fixed;left:8px;right:8px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:8;width:auto!important;max-width:720px!important;margin:0 auto!important;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--card2) 94%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+ .compact .rate button{min-height:46px;font-size:14px}
+ .compact #knewRow,.compact #okRow{position:fixed;left:8px;right:8px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:8;width:auto!important;margin:0 auto!important;max-width:720px!important;background:var(--card2);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+ .compact #mini{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+ .compact #lyrBox{max-height:120px}
+ body.compact{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+ .compact #toast{top:72px}
+}
+/* PC */
+@media(min-width:1000px){
+ .compact main{max-width:min(1700px,97vw);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(380px,1fr);column-gap:18px;align-items:start}
+ .compact main>header{grid-column:1/-1}
+ .compact #now{grid-column:1;grid-row:2/span 30;position:sticky;top:10px;max-height:calc(100dvh - 92px);overflow-y:auto;scrollbar-width:thin}
+ .compact main>section:not(#now){grid-column:2;min-width:0}
+ .compact #mini{display:none!important}
+ body.compact{padding-bottom:90px}
+ .compact #lyrBox{max-height:240px}
+}
 [hidden]{display:none!important}
 @media(max-width:400px){.rate{grid-template-columns:1fr 1fr}#title{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -283,6 +313,7 @@ nav button{font-size:12px}
 <button id="fwd" aria-label="Skip forward">+5s</button>
 <button id="next" aria-label="Next song">⏭</button>
 </div>
+<div id="upWrap"><p class="upH">Up next</p><ol id="upStrip"></ol></div>
 <div id="plMode"><span id="plName"></span><button id="backRec">Back to picks</button></div>
 <div class="rate">
 <button data-r="like">Like</button>
@@ -290,6 +321,7 @@ nav button{font-size:12px}
 <button data-r="nah">Nah</button>
 <button data-r="knew">Know it alr</button>
 </div>
+<button id="uiMore" aria-expanded="false">⋯ More options</button>
 <div id="knewRow" role="group" aria-label="You know it. Do you like it?">
 <span>You know it. Like it?</span>
 <button data-k="like">Like</button><button data-k="ok">It's ok</button><button data-k="nah">Nah</button>
@@ -377,6 +409,7 @@ nav button{font-size:12px}
 <div class="swatch" id="accSw" aria-label="Accent presets"></div>
 <div class="row"><button id="resetLook">Reset colors</button></div>
 <label id="wRow"><span>Player width (PC)<small id="wv"></small></span><input type="range" id="oW" min="600" max="1800" step="20" aria-label="Player width"></label>
+<label><span>Compact layout<small>PC: player and list side by side. Phone: rate buttons by your thumb, fewer buttons, up next under the video.</small></span><input type="checkbox" id="oCompact"></label>
 <label><span>Picture wall<small>Show songs as big pictures instead of a list</small></span><input type="checkbox" id="oWall"></label>
 <label><span>Search bar follows you<small>Keeps the search bar at the top while you scroll</small></span><input type="checkbox" id="oStick"></label>
 <label><span>Theater mode<small>Bigger video. Shortcut: T</small></span><input type="checkbox" id="oTh"></label>
@@ -403,7 +436,7 @@ nav button{font-size:12px}
 <div class="row"><button id="syCopy">Copy sync code</button><button id="syPaste">Paste sync code</button></div>
 <textarea id="syBox" hidden placeholder="Paste a sync code here, then tap Paste sync code again" aria-label="Sync code"></textarea>
 </div>
-<p class="keys">Version 2.13</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
+<p class="keys">Version 2.14</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
 </section>
 </main>
 
@@ -475,7 +508,7 @@ function applyLook(){
   $$('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.theme));
   document.documentElement.style.setProperty('--w',(mobile?720:S.w)+'px');
   $('#oW').value=S.w;$('#wv').textContent=S.w+' px wide';$('#wRow').hidden=mobile;
-  document.body.classList.toggle('stick',!!S.stick);document.body.classList.toggle('wall',!!S.wall);
+  document.body.classList.toggle('stick',!!S.stick);document.body.classList.toggle('wall',!!S.wall);document.body.classList.toggle('compact',!!S.compact);
   document.body.classList.toggle('theater',!!S.th);$('#thBtn').setAttribute('aria-pressed',!!S.th);$('#oTh').checked=!!S.th;
   fitMini();
 }
@@ -521,6 +554,7 @@ function renderNow(){
   $('#back').textContent='−'+S.step+'s';$('#fwd').textContent='+'+S.step+'s';
   $('#share').hidden=!mobile;
   renderExtra(it,s,r);
+  if(S.compact)renderUp();
 }
 function renderList(){
   const gs=['All',...new Set(songs.map(s=>s.genre))];
@@ -808,7 +842,7 @@ $('#share').onclick=()=>{const it=item(),b=$('#share');if(!it)return;const t=it.
 const ytList=ids=>{if(!ids.length){toast('No songs there yet.');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.slice(0,50).join(','),'_blank','noopener');if(ids.length>50)toast('Opened the first 50.')};
 $('#plFav').onclick=()=>ytList(all().filter(x=>fav[x.id]).map(pickVid));
 $('#plLike').onclick=()=>ytList(all().filter(x=>likes(x.id)||fav[x.id]).map(pickVid));
-[['oFade','fade'],['oWall','wall'],['oAutoLy','autoLy'],['oStick','stick'],['oBlind','blind'],['oAuto','auto'],['oNext','next'],['oShuf','shuf'],['oWake','wake'],['oAudio','audio'],['oClean','clean'],['oLyr','lyr']].forEach(([id,k])=>{const el=$('#'+id);el.checked=!!S[k];el.addEventListener('change',e=>{S[k]=e.target.checked;saveSet();if(k==='wake')wake(S[k]);if(k==='autoLy'){LY.key=null;loadLyrics()}if(k==='stick'||k==='wall')applyLook();if(k==='fade'&&!S.fade&&ready)player.setVolume?.(100);if(k==='blind'){render();setMedia(item())}if(k==='lyr'){LY.key=null;loadLyrics()}if(k==='audio'||k==='clean'){const it=item();if(it&&!it.pl&&it.vid!==cuedId){go(playing);LY.key=null;loadLyrics()}else render()}})});
+[['oFade','fade'],['oCompact','compact'],['oWall','wall'],['oAutoLy','autoLy'],['oStick','stick'],['oBlind','blind'],['oAuto','auto'],['oNext','next'],['oShuf','shuf'],['oWake','wake'],['oAudio','audio'],['oClean','clean'],['oLyr','lyr']].forEach(([id,k])=>{const el=$('#'+id);el.checked=!!S[k];el.addEventListener('change',e=>{S[k]=e.target.checked;saveSet();if(k==='wake')wake(S[k]);if(k==='autoLy'){LY.key=null;loadLyrics()}if(k==='stick'||k==='wall'||k==='compact'){applyLook();renderNow()}if(k==='fade'&&!S.fade&&ready)player.setVolume?.(100);if(k==='blind'){render();setMedia(item())}if(k==='lyr'){LY.key=null;loadLyrics()}if(k==='audio'||k==='clean'){const it=item();if(it&&!it.pl&&it.vid!==cuedId){go(playing);LY.key=null;loadLyrics()}else render()}})});
 $('#oIntro').value=String(S.intro||0);$('#oIntro').addEventListener('change',e=>{S.intro=+e.target.value||0;saveSet();toast(S.intro?'Songs now start '+S.intro+' sec in.':'Skip intro off.')});
 $('#oStep').value=String(S.step);$('#oStep').addEventListener('change',e=>{S.step=+e.target.value||5;saveSet();renderNow()});
 $('#bgc').addEventListener('input',e=>{S.bg=e.target.value;saveSet();applyLook()});
@@ -1222,6 +1256,19 @@ async function lyrFind(qs){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-web]');if(b)open('https://www.google.com/search?q='+encodeURIComponent('"'+b.dataset.web+'" lyrics'),'_blank','noopener')});
 /* ===== end v2.13 ===== */
+
+/* ===== v2.14: compact layout ===== */
+$('#uiMore').onclick=()=>{const on=!document.body.classList.contains('uiOpen');document.body.classList.toggle('uiOpen',on);$('#uiMore').textContent=on?'▴ Fewer options':'⋯ More options';$('#uiMore').setAttribute('aria-expanded',on)};
+function renderUp(){
+  const out=[];
+  Q.slice(0,10).forEach((e,i)=>out.push('<li data-qi="'+i+'"><img loading="lazy" alt="" src="'+thumb(e.v)+'"><span class="q">Queue</span><b>'+esc(e.ti)+'</b></li>'));
+  if(out.length<10){
+    if(mode==='pl'){const v=plView(),l=PL?.lists[S.pl]?.name,i=v.findIndex(x=>x.v===pcur?.v);v.slice(i+1,i+1+10-out.length).forEach(x=>out.push('<li data-pv="'+esc(x.v)+'"><img loading="lazy" alt="" src="'+thumb(x.v)+'"><b>'+esc(pso(x,l).title)+'</b></li>'))}
+    else{const v=base().filter(fits),i=v.findIndex(x=>x.id===cur);v.slice(i+1).concat(i>0?v.slice(0,i):[]).slice(0,10-out.length).forEach(x=>out.push('<li data-id="'+esc(x.id)+'"><img loading="lazy" alt="" src="'+thumb(pickVid(x))+'"><b>'+(hid(x)?'🙈 Hidden song':esc(x.title))+'</b></li>'))}
+  }
+  $('#upStrip').innerHTML=out.join('')||'<p class="empty">Nothing up next.</p>';
+}
+/* ===== end v2.14 ===== */
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   const f={' ':playPause,'1':()=>rate('like'),'2':()=>rate('ok'),'3':()=>rate('nah'),'4':()=>rate('knew'),'f':toggleFav,'m':toggleMore,'y':()=>$('#oLyr').click(),'t':toggleTheater,'b':()=>$('#oBlind').click(),'Escape':()=>{closeSheet();bigLyr(false)},'ArrowRight':()=>step(1),'ArrowLeft':()=>step(-1),'j':()=>seek(-S.step),'l':()=>seek(S.step)}[e.key];
