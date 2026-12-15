@@ -293,7 +293,7 @@ function boot(vid){
     onError:()=>{const s=song();if(s){bad[s.id]=1;store('sp-bad',bad)}render();toast("This one can't play here. Skipping…");if(S.auto)setTimeout(()=>step(1),1500)}
   }});
 }
-window.onYouTubeIframeAPIReady=()=>boot(song()?.vid||load('sp-curvid',null));
+window.onYouTubeIframeAPIReady=()=>{const v=song()?.vid||load('sp-curvid',null);if(v)boot(v)};
 if(window.YT&&YT.Player)window.onYouTubeIframeAPIReady();
 
 new IntersectionObserver(es=>{$('#mini').classList.toggle('on',!es[0].isIntersecting)},{threshold:0}).observe($('.vid'));
@@ -363,11 +363,11 @@ document.addEventListener('keydown',e=>{
 
 fetch('songs.json',{cache:'no-cache'}).then(r=>r.json()).then(list=>{
   songs=list.filter(s=>/^[\w-]{11}$/.test(s.vid)).sort((a,b)=>a.round-b.round||a.n-b.n);
-  let ch=false;songs.forEach(s=>{if(s.r&&!rates[s.id]){rates[s.id]={r:s.r,at:0};ch=true}});if(ch)store('sp-rates',rates);
+  let ch=false;songs.forEach(s=>{if(s.r&&!rates[s.id]){rates[s.id]={r:s.r,at:0};sent['r:'+s.id+':'+s.r]=1;ch=true}});if(ch){store('sp-rates',rates);store('sp-sent',sent)}
   if(!song()){cur=(base().find(fits)||songs[0])?.id||null}
   const s=song();if(s)store('sp-curvid',s.vid);
   render();
-  if(window.YT&&YT.Player)boot(s?.vid);
+  if(window.YT&&YT.Player&&s)boot(s.vid);
   if(ready&&s&&cuedId!==s.vid)cue(s,false);
   if(S.wake)wake(true);
 }).catch(()=>{$('#stat').textContent='Could not load songs. Reload the page.'});
