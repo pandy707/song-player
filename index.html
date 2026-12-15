@@ -387,7 +387,7 @@ function renderPl(){
   $('#plUpd').textContent='Synced from Musi '+new Date(PL.updated).toLocaleString()+'. Updates by itself every 6 hours.';
 }
 function render(){renderNow();renderList();if(S.view==='pl')renderPl()}
-const setPP=()=>{$('#pp').textContent=playing?'❚❚':'▶';$('#mPP').textContent=playing?'❚❚':'▶'};
+const setPP=ld=>{const on=playing||ld;$('#pp').textContent=on?'❚❚':'▶';$('#mPP').textContent=on?'❚❚':'▶'};
 
 function cue(vid,play){
   if(!ready){pendingPlay=pendingPlay||play;return}
@@ -511,7 +511,7 @@ function boot(vid){
   if(player||!vid)return;cuedId=vid;
   player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:vid,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
     onReady:()=>{ready=true;const it=item();if(it&&(pendingPlay||cuedId!==it.vid))cue(it.vid,pendingPlay)},
-    onStateChange:e=>{playing=e.data===1;setPP();if(e.data===0&&S.auto)step(1)},
+    onStateChange:e=>{playing=e.data===1;setPP(e.data===3);if(e.data===0&&S.auto)step(1)},
     onError:()=>{const s=item()?.s;if(s){bad[s.id]=1;store('sp-bad',bad)}render();toast("This one can't play here. Skipping…");if(S.auto)setTimeout(()=>step(1),1500)}
   }});
 }
