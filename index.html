@@ -589,7 +589,7 @@ const plIO=new IntersectionObserver(es=>{
   $('#plist').insertAdjacentHTML('beforeend',v.slice(plShown,plShown+150).map(x=>plRow(x,l)).join(''));plShown+=150;
   plIO.unobserve($('#plSent'));plIO.observe($('#plSent'));
 },{rootMargin:'1500px'});
-function renderQ(){
+function renderQ(){if(S.compact&&songs.length)setTimeout(renderUp,0);
   $('#qBox').hidden=!Q.length;$('#qTitle').textContent='Queue ('+Q.length+') · plays next';
   markQ();
   $('#qList').innerHTML=Q.map((e,i)=>`<li data-qi="${i}"><img loading="lazy" alt="" src="${thumb(e.v)}"><span class="t"><b>${esc(e.ti)}</b><span>${esc(e.a)}</span></span><button class="qx" data-qx="${i}" aria-label="Remove from queue">✕</button></li>`).join('');
