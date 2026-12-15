@@ -11,6 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="Music Recommender">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Music Recommender</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link rel="preconnect" href="https://i.ytimg.com">
@@ -34,6 +37,7 @@
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 main{max-width:var(--w,720px);margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 24px}
+.logo{width:30px;height:30px;border-radius:8px;vertical-align:-7px;margin-right:8px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 h1{font-size:22px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--acc)}
@@ -221,6 +225,10 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 .bar i{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p),var(--line) var(--p))}
 .bar b{text-align:right}
 #syBox{width:100%;min-height:90px;font:12px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px}
+.bulkG{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:2px 6px 6px}
+.bulkG button{font-size:14px;font-weight:800;border-radius:14px}
+.bkOnly{display:flex;align-items:center;gap:8px;padding:8px;font-weight:700;color:var(--dim)}
+.bkOnly input{width:20px;height:20px}
 [hidden]{display:none!important}
 @media(max-width:400px){.rate{grid-template-columns:1fr 1fr}#title{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -228,14 +236,14 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 </head>
 <body>
 <main>
-<header><h1>Music <b>Recommender</b></h1><span id="stat">Loading…</span></header>
+<header><h1><img class="logo" src="icon.svg" alt="">Music <b>Recommender</b></h1><span id="stat">Loading…</span></header>
 <section id="now">
 <div id="swipeTag"></div>
 <div class="vid"><div id="yt"></div></div>
 <div class="meta" id="meta"></div>
 <p id="why" hidden></p>
 <div class="ttl"><div><p id="title">Loading…</p><p id="artist"></p></div><button id="thBtn" class="round" aria-pressed="false" aria-label="Theater mode" title="Theater mode (T)">⤢</button><button id="fav" class="round" aria-pressed="false" aria-label="Favorite">♡</button></div>
-<div class="artRow" id="artRow"><span>Artist: <b id="aName"></b></span><button id="aUp" aria-pressed="false">👍 More of them</button><button id="aDown" aria-pressed="false">👎 Hide them</button></div>
+<div class="artRow" id="artRow"><span>Artist: <b id="aName"></b></span><button id="aUp" aria-pressed="false">👍 More of this Artist</button><button id="aDown" aria-pressed="false">👎 Hide this Artist</button></div>
 <div class="tx">
 <button id="prev" aria-label="Previous song">⏮</button>
 <button id="back" aria-label="Skip back">−5s</button>
@@ -303,6 +311,7 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 <div class="chips" id="pls" role="group" aria-label="Your Musi playlists"></div>
 <input id="q2" type="search" placeholder="Search this playlist" aria-label="Search playlist">
 <div class="row" style="justify-content:space-between"><h2 id="plh" style="margin:6px 0">Playlist</h2><button id="plShuf">Shuffle play</button></div>
+<div class="tools" id="plTools"><button id="plTop">📊 Top artists</button><button id="plAll">⚡ Do for all</button></div>
 <ol id="plist"></ol>
 <div id="plSent"></div>
 <p class="keys" id="plUpd"></p>
@@ -344,7 +353,7 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 <div class="row"><button id="syCopy">Copy sync code</button><button id="syPaste">Paste sync code</button></div>
 <textarea id="syBox" hidden placeholder="Paste a sync code here, then tap Paste sync code again" aria-label="Sync code"></textarea>
 </div>
-<p class="keys">Version 2.8</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
+<p class="keys">Version 2.9</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
 </section>
 </main>
 
@@ -679,6 +688,8 @@ new IntersectionObserver(es=>{$('#mini').classList.toggle('on',!es[0].isIntersec
 document.addEventListener('click',e=>{
   const t=e.target;
   const nv=t.closest('nav button');if(nv){setView(nv.dataset.v);return}
+  const bk=t.closest('[data-bk]');if(bk){bulk(bk.dataset.bk);return}
+  const pa=t.closest('li[data-pa]');if(pa){$('#q2').value=pa.dataset.pa;q2=N(pa.dataset.pa);plShown=60;renderPl();scrollTo(0,$('#q2').offsetTop-10);return}
   const md=t.closest('[data-mood]');if(md){S.mood=md.dataset.mood;saveSet();renderList();return}
   const ob=t.closest('#okRow button');if(ob){okQ(ob.dataset.oq);return}
   const g=t.closest('[data-g]');if(g){S.genre=g.dataset.g;saveSet();renderList();return}
@@ -758,7 +769,7 @@ let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{
 let qt2;$('#q2').addEventListener('input',e=>{clearTimeout(qt2);qt2=setTimeout(()=>{q2=N(e.target.value);plShown=60;renderPl()},150)});
 
 const rkey=x=>'r:'+x.id+':'+R(x.id).r+(R(x.id).k||'')+(R(x.id).q||'');
-function pending(){const a=[];all().forEach(x=>{if(R(x.id)?.r&&!sent[rkey(x)])a.push(rkey(x));if(fav[x.id]&&!sent['f:'+x.id])a.push('f:'+x.id);if(more[x.id]&&!sent['m:'+x.id])a.push('m:'+x.id)});Object.entries(art).forEach(([k,d])=>{if(!sent['a:'+k+':'+d])a.push('a:'+k+':'+d)});return a}
+function pending(){const a=[];all().forEach(x=>{if(R(x.id)?.r&&!sent[rkey(x)])a.push(rkey(x));if(fav[x.id]&&!sent['f:'+x.id])a.push('f:'+x.id);if(more[x.id]&&!sent['m:'+x.id])a.push('m:'+x.id)});Object.entries(art).forEach(([k,d])=>{if(!sent['a:'+k+':'+d])a.push('a:'+k+':'+d)});load('sp-bnote',[]).forEach(b=>{if(!sent['b:'+b.id])a.push('b:'+b.id)});return a}
 function copy(onlyNew){
   const isNew=k=>!onlyNew||!sent[k];
   const rated=all().filter(x=>R(x.id)?.r&&isNew(rkey(x)));
@@ -769,8 +780,8 @@ function copy(onlyNew){
   const arts=Object.entries(art).filter(([k,d])=>isNew('a:'+k+':'+d));
   const nm=k=>{const s=all().find(x=>ak(x)===k);return s?an(s):k};
   const aUp=arts.filter(z=>z[1]==='up').map(z=>nm(z[0])),aDn=arts.filter(z=>z[1]==='down').map(z=>nm(z[0]));
-  if(onlyNew&&!rated.length&&!favs.length&&!mores.length&&!arts.length){toast('Nothing new to copy.');return}
-  const t=['Music Recommender ratings'+(onlyNew?' (new)':' (all)'),aUp.length?'Artists I like (send more): '+aUp.join(', '):'',aDn.length?'Artists to stop sending: '+aDn.join(', '):'',grp('Favorites',favs),grp('More like this',mores),
+  const bn=load('sp-bnote',[]).filter(b=>isNew('b:'+b.id));if(onlyNew&&!bn.length&&!rated.length&&!favs.length&&!mores.length&&!arts.length){toast('Nothing new to copy.');return}
+  const t=['Music Recommender ratings'+(onlyNew?' (new)':' (all)'),aUp.length?'Artists I like (send more): '+aUp.join(', '):'',aDn.length?'Artists to stop sending: '+aDn.join(', '):'',bn.length?'Whole-playlist actions: '+bn.map(b=>b.txt).join('; '):'',grp('Favorites',favs),grp('More like this',mores),
     grp('Like',by(x=>R(x.id).r==='like')),grp("It's ok (pretty good)",by(x=>R(x.id).r==='ok'&&R(x.id).q==='hi')),grp("It's ok (kinda)",by(x=>R(x.id).r==='ok'&&R(x.id).q==='lo')),grp("It's ok",by(x=>R(x.id).r==='ok'&&!R(x.id).q)),grp('Nah',by(x=>R(x.id).r==='nah')),
     grp('Know it alr + like',by(x=>R(x.id).r==='knew'&&R(x.id).k==='like')),grp('Know it alr + ok',by(x=>R(x.id).r==='knew'&&R(x.id).k==='ok')),
     grp('Know it alr + nah',by(x=>R(x.id).r==='knew'&&R(x.id).k==='nah')),grp('Know it alr',by(x=>R(x.id).r==='knew'&&!R(x.id).k)),
@@ -941,6 +952,60 @@ $('#syCopy').onclick=async()=>{const c=await pack(dump());if(copyText(c))toast('
 $('#syPaste').onclick=async()=>{const box=$('#syBox');if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();toast('Paste the sync code in the box, then tap Paste sync code again.');return}try{mergeIn(await unpack(box.value));toast('Synced. Reloading…');setTimeout(()=>location.reload(),900)}catch{toast("That code didn't work. Copy it again from the other device.")}};
 /* ===== end v2.7 ===== */
 
+
+/* ===== v2.9: playlist stats + do-for-all ===== */
+function topArts(l,n){const m={};l.songs.forEach(x=>{const s=pso(x,l.name),k=ak(s);if(!k)return;(m[k]??={n:an(s),c:0}).c++});return Object.values(m).sort((a,b)=>b.c-a.c).slice(0,n)}
+$('#plTop').onclick=()=>{const l=PL?.lists[S.pl];if(!l)return;const t=topArts(l,40);
+  openSheet('📊 Top artists in '+l.name,'<p class="shSub">Tap one to see their songs</p>'+t.map((a,i)=>'<li data-pa="'+esc(a.n)+'"><span class="t"><b>'+(i+1)+'. '+esc(a.n)+'</b><span>'+a.c+' songs</span></span></li>').join(''))};
+{const o=renderStats;renderStats=function(){o();if(!PL)return;$('#stats').insertAdjacentHTML('beforeend',PL.lists.map(l=>{const t=topArts(l,5);return '<h2>Top artists in '+esc(l.name)+' ('+l.songs.length+')</h2><div class="box">'+t.map(a=>'<div class="bar"><span>'+esc(a.n)+'</span><i style="--p:'+Math.round(a.c/t[0].c*100)+'%"></i><b>'+a.c+'</b></div>').join('')+'</div>'}).join(''))}}
+let bulkUndo=null;
+const BK={like:'👍 Like',okhi:'Pretty good',oklo:'Kinda ok',nah:'👎 Nah',knew:'Know it alr + like',clear:'Clear ratings',fav:'♥ Favorite',unfav:'Remove ♥',more:'⭐ More like this',unmore:'Remove ⭐',queue:'＋ Add to queue',artup:'👍 More of every artist',artdown:'👎 Hide every artist',artclear:'Reset artists'};
+const bkB=k=>'<button data-bk="'+k+'">'+BK[k]+'</button>';
+$('#plAll').onclick=()=>{const l=PL?.lists[S.pl];if(!l)return;const n=plView().length;
+  openSheet('⚡ Do for all '+n+' songs shown',
+   '<p class="shSub">From '+esc(l.name)+(q2?' · only songs matching your search':'')+'</p>'
+   +'<p class="shSub">Rate</p><div class="bulkG">'+['like','okhi','oklo','nah','knew','clear'].map(bkB).join('')+'</div>'
+   +'<label class="bkOnly"><input type="checkbox" id="bkOnly" checked> Skip songs I already rated</label>'
+   +'<p class="shSub">Mark</p><div class="bulkG">'+['fav','unfav','more','unmore'].map(bkB).join('')+'</div>'
+   +'<p class="shSub">Play</p><div class="bulkG">'+bkB('queue')+'<button data-bk="shuf">🔀 Shuffle play</button></div>'
+   +'<p class="shSub">Artists</p><div class="bulkG">'+['artup','artdown','artclear'].map(bkB).join('')+'</div>'
+   +(bulkUndo?'<p class="shSub">Oops?</p><div class="bulkG"><button data-bk="undo">↩ Undo last "'+esc(bulkUndo.name)+'"</button></div>':''))};
+function bulk(a){
+  if(a==='shuf'){closeSheet();$('#plShuf').click();return}
+  if(a==='undo'){if(!bulkUndo)return;const u=bulkUndo;rates=u.rates;fav=u.fav;more=u.more;art=u.art;Q.length=0;Q.push(...u.Q);sent=u.sent;
+    store('sp-rates',rates);store('sp-fav',fav);store('sp-more',more);store('sp-art',art);store('sp-queue',Q);store('sp-sent',sent);store('sp-bnote',u.bnote);
+    bulkUndo=null;closeSheet();renderQ();render();toast('Undone.');return}
+  const l=PL?.lists[S.pl];if(!l)return;const L=plView().map(x=>pso(x,l.name));if(!L.length)return;
+  const only=$('#bkOnly')?.checked!==false;
+  if((L.length>25||['nah','clear','artdown'].includes(a))&&!confirm(BK[a]+' for '+L.length+' songs in '+l.name+'?\n\nYou can undo it right after.'))return;
+  const snap=JSON.parse(JSON.stringify({rates,fav,more,art,Q,sent}));snap.bnote=load('sp-bnote',[]);snap.name=BK[a];
+  const now=Date.now();let n=0;
+  L.forEach(s=>{
+    const has=!!rates[s.id],k=ak(s);
+    switch(a){
+      case'like':case'nah':case'okhi':case'oklo':case'knew':
+        if(only&&has)return;
+        rates[s.id]=a==='okhi'?{r:'ok',q:'hi',at:now}:a==='oklo'?{r:'ok',q:'lo',at:now}:a==='knew'?{r:'knew',k:'like',at:now}:{r:a,at:now};
+        sent[rkey(s)]=1;break;
+      case'clear':if(!has)return;delete rates[s.id];break;
+      case'fav':if(fav[s.id])return;fav[s.id]=now;sent['f:'+s.id]=1;break;
+      case'unfav':if(!fav[s.id])return;delete fav[s.id];break;
+      case'more':if(more[s.id])return;more[s.id]=now;sent['m:'+s.id]=1;break;
+      case'unmore':if(!more[s.id])return;delete more[s.id];break;
+      case'queue':if(Q.some(e=>e.t==='p'&&e.v===s.vid))return;Q.push({t:'p',v:s.vid,ti:s.title,a:s.artist});break;
+      case'artup':if(!k||art[k]==='up')return;art[k]='up';sent['a:'+k+':up']=1;break;
+      case'artdown':if(!k||art[k]==='down')return;art[k]='down';sent['a:'+k+':down']=1;break;
+      case'artclear':if(!k||!art[k])return;delete art[k];break;
+    }
+    n++;if(!plmeta[s.id])plmeta[s.id]={id:s.id,vid:s.vid,artist:s.artist,title:s.title,list:s.list,genre:s.list,pl:true};
+  });
+  if(!n){toast('Nothing to change.');return}
+  bulkUndo=snap;
+  const bn=load('sp-bnote',[]);if(a!=='queue')bn.push({id:now,txt:BK[a].replace(/^\S+ /,'')+' on '+n+' songs in '+l.name+(q2?' (search: '+$('#q2').value+')':'')});
+  store('sp-rates',rates);store('sp-fav',fav);store('sp-more',more);store('sp-art',art);store('sp-queue',Q);store('sp-sent',sent);store('sp-plmeta',plmeta);store('sp-bnote',bn);
+  closeSheet();renderQ();render();toast('Done: '+BK[a]+' on '+n+' songs. Undo is in ⚡ Do for all.');
+}
+/* ===== end v2.9 ===== */
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   const f={' ':playPause,'1':()=>rate('like'),'2':()=>rate('ok'),'3':()=>rate('nah'),'4':()=>rate('knew'),'f':toggleFav,'m':toggleMore,'y':()=>$('#oLyr').click(),'t':toggleTheater,'b':()=>$('#oBlind').click(),'Escape':()=>{closeSheet();bigLyr(false)},'ArrowRight':()=>step(1),'ArrowLeft':()=>step(-1),'j':()=>seek(-S.step),'l':()=>seek(S.step)}[e.key];
