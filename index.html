@@ -224,7 +224,7 @@ document.addEventListener('click',e=>{
   const sh=t.closest('[data-show]');if(sh){S.show=sh.dataset.show;saveSet();render();return}
   const rb=t.closest('.rate button');if(rb){rate(rb.dataset.r);return}
   const kb=t.closest('#knewRow button');if(kb){knew(kb.dataset.k);return}
-  if(t.id==='undo'&&undo){const u=undo;setRate(u.id,u.prev);undo=null;toast('Undone.');return}
+  if(t.id==='undo'&&undo){const u=undo;setRate(u.id,u.prev);undo=null;if(cur!==u.id)pick(u.id,true);toast('Undone. Back to that song.');return}
   const li=t.closest('li[data-id]');if(li){pick(li.dataset.id,true);window.scrollTo({top:0,behavior:'smooth'})}
 });
 $('#pp').onclick=()=>{const s=song();if(!s)return;if(!ready){pendingPlay=true;toast('Starting player…');return}const st=player.getPlayerState();if(st===1)player.pauseVideo();else if(st===2||st===5||st===-1&&cuedId===s.vid)player.playVideo();else cue(s,true)};
