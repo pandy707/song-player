@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Music Recommender</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=px">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://www.youtube-nocookie.com">
@@ -37,7 +37,7 @@
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 main{max-width:var(--w,720px);margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 24px}
-.logo{width:30px;height:30px;border-radius:8px;vertical-align:-7px;margin-right:8px}
+.logo{width:30px;height:30px;border-radius:0;image-rendering:pixelated;vertical-align:-7px;margin-right:8px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
 h1{font-size:22px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--acc)}
@@ -236,7 +236,7 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 </head>
 <body>
 <main>
-<header><h1><img class="logo" src="icon.svg" alt="">Music <b>Recommender</b></h1><span id="stat">Loading…</span></header>
+<header><h1><img class="logo" src="icon.svg?v=px" alt="">Music <b>Recommender</b></h1><span id="stat">Loading…</span></header>
 <section id="now">
 <div id="swipeTag"></div>
 <div class="vid"><div id="yt"></div></div>
