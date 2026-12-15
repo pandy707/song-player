@@ -69,7 +69,10 @@ small.c{opacity:.6;margin-left:5px}
 #knewRow{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
 #knewRow.on{display:flex}
 #knewRow span{color:var(--dim);font-size:14px;font-weight:700;margin-right:auto}
-#toast{min-height:20px;color:var(--dim);font-size:14px;font-weight:700;display:flex;gap:10px;align-items:center}
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;max-width:calc(100% - 24px);width:max-content;background:var(--ink);color:var(--bg);font-size:14px;font-weight:800;display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#toast:empty{display:none}
+#toast button{background:var(--bg);color:var(--ink)}
+#share.done{background:var(--ok);border-color:var(--ok);color:#03200b}
 #toast button{min-height:32px;padding:0 12px;font-size:13px}
 #plMode{display:none;color:var(--dim);font-size:14px;font-weight:700;align-items:center;gap:8px;justify-content:space-between}
 #plMode button{min-height:36px;font-size:13px}
@@ -222,7 +225,7 @@ nav button[aria-current=page]{color:var(--acc);background:none}
 <label><span>Keep screen on</span><input type="checkbox" id="oWake"></label>
 <label><span>Skip buttons jump</span><select id="oStep" aria-label="Skip by"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="30">30 sec</option></select></label>
 </div>
-<p class="keys">Version 2.1</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
+<p class="keys">Version 2.2</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
 </section>
 </main>
 
@@ -456,7 +459,8 @@ $('#backRec').onclick=()=>{mode='rec';go(true)};
 $('#plShuf').onclick=()=>{const v=plView();if(v.length)pickPl(v[Math.floor(Math.random()*v.length)].v,true);S.shuf=true;saveSet();$('#oShuf').checked=true;window.scrollTo({top:0,behavior:'smooth'})};
 $('#plMore').onclick=()=>{plShown+=100;renderPl()};
 $('#ytopen').onclick=()=>{const it=item();if(it)window.open('https://www.youtube.com/watch?v='+it.vid,'_blank','noopener')};
-$('#share').onclick=async()=>{const it=item();if(!it)return;const t=(it.artist.split(/,| ft\.| feat\./i)[0]+' '+it.title.replace(/\s*(ft\.|feat\.).*$/i,'')).trim();try{await navigator.clipboard.writeText(t);toast('Copied “'+t+'”. Open Musi → Search → paste → tap the song → Add to playlist.')}catch{prompt('Copy this, then search it in Musi:',t)}};
+function copyText(t){let ok=false;const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch{}ta.remove();if(!ok&&navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).catch(()=>{});ok=true}return ok}
+$('#share').onclick=()=>{const it=item(),b=$('#share');if(!it)return;const t=(it.artist.split(/,| ft\.| feat\./i)[0]+' '+it.title.replace(/\s*(ft\.|feat\.).*$/i,'')).trim();if(copyText(t)){b.textContent='Copied ✓';b.classList.add('done');setTimeout(()=>{b.textContent='Copy for Musi';b.classList.remove('done')},2500);toast('Copied “'+t+'”. Open Musi → Search → paste.')}else{prompt('Copy this, then paste it in Musi search:',t)}};
 const ytList=ids=>{if(!ids.length){toast('No songs there yet.');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.slice(0,50).join(','),'_blank','noopener');if(ids.length>50)toast('Opened the first 50.')};
 $('#plFav').onclick=()=>ytList(songs.filter(x=>fav[x.id]).map(pickVid));
 $('#plLike').onclick=()=>ytList(songs.filter(x=>likes(x.id)||fav[x.id]).map(pickVid));
