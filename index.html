@@ -273,7 +273,7 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 <label><span>Keep screen on<small id="wakeNote"></small></span><input type="checkbox" id="oWake"></label>
 <label><span>Skip buttons jump</span><select id="oStep" aria-label="Skip by"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="30">30 sec</option></select></label>
 </div>
-<p class="keys">Version 2.5</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater</p>
+<p class="keys">Version 2.5.1</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater</p>
 </section>
 </main>
 
@@ -359,7 +359,7 @@ function setView(v){
   $('#vDisc').hidden=v!=='disc';$('#vPl').hidden=v!=='pl';$('#vSet').hidden=v!=='set';
   $$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v));
   if(v==='pl')renderPl();if(v==='disc'&&songs.length)renderList();
-  if(changed)requestAnimationFrame(()=>scrollTo(0,pos[v]||0));
+  if(changed)scrollTo(0,pos[v]||0);
 }
 
 function renderNow(){
