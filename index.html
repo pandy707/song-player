@@ -222,7 +222,7 @@ nav button[aria-current=page]{color:var(--acc);background:none}
 <label><span>Keep screen on</span><input type="checkbox" id="oWake"></label>
 <label><span>Skip buttons jump</span><select id="oStep" aria-label="Skip by"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="30">30 sec</option></select></label>
 </div>
-<p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
+<p class="keys">Version 2.1</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
 </section>
 </main>
 
@@ -456,7 +456,7 @@ $('#backRec').onclick=()=>{mode='rec';go(true)};
 $('#plShuf').onclick=()=>{const v=plView();if(v.length)pickPl(v[Math.floor(Math.random()*v.length)].v,true);S.shuf=true;saveSet();$('#oShuf').checked=true;window.scrollTo({top:0,behavior:'smooth'})};
 $('#plMore').onclick=()=>{plShown+=100;renderPl()};
 $('#ytopen').onclick=()=>{const it=item();if(it)window.open('https://www.youtube.com/watch?v='+it.vid,'_blank','noopener')};
-$('#share').onclick=async()=>{const it=item();if(!it)return;const url='https://www.youtube.com/watch?v='+it.vid;try{await navigator.clipboard.writeText(url);toast('Copied. In Musi, tap Search and paste.')}catch{toast(url)}};
+$('#share').onclick=async()=>{const it=item();if(!it)return;const t=(it.artist.split(/,| ft\.| feat\./i)[0]+' '+it.title.replace(/\s*(ft\.|feat\.).*$/i,'')).trim();try{await navigator.clipboard.writeText(t);toast('Copied “'+t+'”. Open Musi → Search → paste → tap the song → Add to playlist.')}catch{prompt('Copy this, then search it in Musi:',t)}};
 const ytList=ids=>{if(!ids.length){toast('No songs there yet.');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.slice(0,50).join(','),'_blank','noopener');if(ids.length>50)toast('Opened the first 50.')};
 $('#plFav').onclick=()=>ytList(songs.filter(x=>fav[x.id]).map(pickVid));
 $('#plLike').onclick=()=>ytList(songs.filter(x=>likes(x.id)||fav[x.id]).map(pickVid));
