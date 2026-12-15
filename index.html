@@ -162,7 +162,7 @@ nav button[aria-current=page]{color:var(--acc);background:none}
 </div>
 <div class="acts">
 <button id="more" aria-pressed="false">More like this</button>
-<button id="share" hidden>Copy for Musi</button>
+<button id="share" hidden>Copy + open Musi</button>
 <button id="ytopen">YouTube ↗</button>
 </div>
 <div id="lyr"><div id="lyrHead"><span id="lyrInfo">Lyrics</span><span class="row"><button id="lyrM" aria-label="Lyrics earlier">−0.5s</button><button id="lyrP" aria-label="Lyrics later">+0.5s</button></span></div><div id="lyrBox"></div></div>
@@ -225,7 +225,7 @@ nav button[aria-current=page]{color:var(--acc);background:none}
 <label><span>Keep screen on</span><input type="checkbox" id="oWake"></label>
 <label><span>Skip buttons jump</span><select id="oStep" aria-label="Skip by"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="30">30 sec</option></select></label>
 </div>
-<p class="keys">Version 2.2</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
+<p class="keys">Version 2.3</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics</p>
 </section>
 </main>
 
@@ -460,7 +460,7 @@ $('#plShuf').onclick=()=>{const v=plView();if(v.length)pickPl(v[Math.floor(Math.
 $('#plMore').onclick=()=>{plShown+=100;renderPl()};
 $('#ytopen').onclick=()=>{const it=item();if(it)window.open('https://www.youtube.com/watch?v='+it.vid,'_blank','noopener')};
 function copyText(t){let ok=false;const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch{}ta.remove();if(!ok&&navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).catch(()=>{});ok=true}return ok}
-$('#share').onclick=()=>{const it=item(),b=$('#share');if(!it)return;const t=(it.artist.split(/,| ft\.| feat\./i)[0]+' '+it.title.replace(/\s*(ft\.|feat\.).*$/i,'')).trim();if(copyText(t)){b.textContent='Copied ✓';b.classList.add('done');setTimeout(()=>{b.textContent='Copy for Musi';b.classList.remove('done')},2500);toast('Copied “'+t+'”. Open Musi → Search → paste.')}else{prompt('Copy this, then paste it in Musi search:',t)}};
+$('#share').onclick=()=>{const it=item(),b=$('#share');if(!it)return;const t=it.artist+' - '+it.title;if(!copyText(t)){prompt('Copy this, then paste it in Musi search:',t);return}b.textContent='Copied ✓ Opening Musi…';b.classList.add('done');toast('Copied “'+t+'”. In Musi: Search → paste.');setTimeout(()=>{location.href='musi://'},250);setTimeout(()=>{b.textContent='Copy + open Musi';b.classList.remove('done')},3000)};
 const ytList=ids=>{if(!ids.length){toast('No songs there yet.');return}window.open('https://www.youtube.com/watch_videos?video_ids='+ids.slice(0,50).join(','),'_blank','noopener');if(ids.length>50)toast('Opened the first 50.')};
 $('#plFav').onclick=()=>ytList(songs.filter(x=>fav[x.id]).map(pickVid));
 $('#plLike').onclick=()=>ytList(songs.filter(x=>likes(x.id)||fav[x.id]).map(pickVid));
