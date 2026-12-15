@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Song player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14111c;--card:#201b2c;--line:#332b45;--ink:#f4eff9;--dim:#a99fbc;--acc:#ff5a4e;--sup:#9b87ff;--ok:#4ad295}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;line-height:1.05;font-weight:800;margin:0}
+#stat{color:var(--dim);font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.chips button{flex:none}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#now{margin-top:12px;background:linear-gradient(160deg,#2c2140,#1b1726 60%);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.vid>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--dim)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--dim);font-size:14px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.star{color:#ffd166;border-color:#6b5a2a}
+#title{font-size:30px;line-height:1.05;font-weight:800;margin:0;overflow-wrap:anywhere}
+#artist{font-size:19px;color:var(--sup);margin:-6px 0 0}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ctl button{border-radius:14px;min-height:50px;font-weight:700}
+#pp{background:var(--acc);border-color:var(--acc);color:#1a0d0b}
+.rate button[data-r=like][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#06241a}
+.rate button[data-r=nah][aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0d0b}
+.rate button[data-r=knew][aria-pressed=true]{background:var(--sup);border-color:var(--sup);color:#140c33}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:14px}
+.row a{color:var(--sup)}
+label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+h2{font-size:20px;margin:26px 0 8px}
+ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+li.cur{background:#241e33}
+li .n{width:2.2em;color:var(--dim);font-size:14px;text-align:right;flex:none}
+li .t{flex:1}
+li .t b{display:block}
+li .t span{color:var(--dim);font-size:14px}
+li .r{flex:none;font-size:13px;border-radius:999px;padding:2px 10px;border:1px solid var(--line);color:var(--dim)}
+li .r.like{color:var(--ok);border-color:var(--ok)}
+li .r.nah{color:var(--acc);border-color:var(--acc)}
+li .r.knew{color:var(--sup);border-color:var(--sup)}
+.empty{color:var(--dim);padding:24px 0;text-align:center}
+#copyBox{width:100%;min-height:140px;font:14px/1.4 ui-monospace,monospace;background:#0f0c16;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;display:none}
+#toast{min-height:20px;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Song player</h1><span id="stat">Loading…</span></header>
+<div class="chips" id="genres" role="group" aria-label="Genre"></div>
+<div class="chips" role="group" aria-label="Show">
+<button data-show="un" aria-pressed="true">Unrated</button>
+<button data-show="all" aria-pressed="false">All songs</button>
+<button data-show="like" aria-pressed="false">Liked</button>
+</div>
+<section id="now">
+<div class="vid"><div id="cover">Tap a song or press Play.</div><div id="yt"></div></div>
+<div class="meta" id="meta"></div>
+<p id="title">Loading…</p>
+<p id="artist"></p>
+<div class="ctl"><button id="prev" aria-label="Previous song">◀ Prev</button><button id="pp">▶ Play</button><button id="next" aria-label="Next song">Next ▶</button></div>
+<div class="ctl rate">
+<button data-r="like" aria-pressed="false">Like</button>
+<button data-r="nah" aria-pressed="false">Nah</button>
+<button data-r="knew" aria-pressed="false">Knew it</button>
+</div>
+<div class="row"><label><input type="checkbox" id="auto" checked> Play next song by itself</label><a id="ytlink" href="#" target="_blank" rel="noopener">Open on YouTube</a></div>
+<div id="toast" aria-live="polite"></div>
+</section>
+<h2>Send ratings to Claude</h2>
+<div class="row"><button id="copy">Copy ratings</button><span>Then paste them in your chat with Claude.</span></div>
+<textarea id="copyBox" readonly aria-label="Ratings text"></textarea>
+<h2 id="lh">Up next</h2>
+<ol id="list"></ol>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label={like:'Liked',nah:'Nah',knew:'Knew it',bad:"Can't play"};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let songs=[],rates=load('sp-rates',{}),bad=load('sp-bad',{}),genre='All',show='un',cur=load('sp-cur',null),player=null,ready=false,playing=false,wantPlay=false;
+
+const inView=s=>(genre==='All'||s.genre===genre)&&(show==='all'||(show==='un'&&!rates[s.id]?.r)||(show==='like'&&rates[s.id]?.r==='like'));
+const view=()=>songs.filter(inView);
+const song=()=>songs.find(s=>s.id===cur);
+const toast=t=>{$('#toast').textContent=t};
+
+function render(){
+  const g=['All',...new Set(songs.map(s=>s.genre))];
+  $('#genres').innerHTML=g.map(x=>`<button data-g="${esc(x)}" aria-pressed="${x===genre}">${esc(x)}</button>`).join('');
+  document.querySelectorAll('[data-show]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.show===show));
+  const rated=songs.filter(s=>rates[s.id]?.r).length,liked=songs.filter(s=>rates[s.id]?.r==='like').length;
+  $('#stat').textContent=`${liked} liked · ${rated} of ${songs.length} rated`;
+  const s=song();
+  $('#meta').innerHTML=s?[`<span class="tag">Round ${esc(s.round)} · #${esc(s.n)}</span>`,`<span class="tag">${esc(s.genre)}</span>`,s.star?'<span class="tag star">Top pick</span>':'',bad[s.id]?`<span class="tag">Can't play here</span>`:''].join(''):'';
+  $('#title').textContent=s?s.title:'Nothing left here';
+  $('#artist').textContent=s?s.artist:'Try All songs or another genre.';
+  $('#ytlink').href=s?'https://www.youtube.com/watch?v='+s.vid:'#';
+  const r=s&&rates[s.id]?.r;
+  document.querySelectorAll('.rate button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
+  $('#pp').textContent=playing?'❚❚ Pause':'▶ Play';
+  const v=view();
+  $('#lh').textContent=(show==='un'?'Up next':show==='like'?'Liked':'All songs')+` (${v.length})`;
+  $('#list').innerHTML=v.length?v.map(x=>{const rr=rates[x.id]?.r||(bad[x.id]?'bad':'');return `<li data-id="${esc(x.id)}" class="${x.id===cur?'cur':''}"><span class="n">${esc(x.n)}</span><span class="t"><b>${esc(x.title)}</b><span>${esc(x.artist)} · ${esc(x.genre)}</span></span>${rr?`<span class="r ${esc(rr)}">${esc(label[rr])}</span>`:''}</li>`}).join(''):'<p class="empty">Nothing here.</p>';
+}
+
+function pick(id,play){
+  cur=id;store('sp-cur',cur);toast('');render();
+  const s=song();if(!s)return;
+  if(play)start(s);
+}
+function start(s){
+  wantPlay=true;
+  if(!ready){toast('Loading player…');return}
+  $('#cover').style.display='none';
+  player.loadVideoById(s.vid);
+}
+function step(dir){
+  const pool=songs.filter(x=>genre==='All'||x.genre===genre);
+  if(!pool.length)return;
+  let i=pool.findIndex(x=>x.id===cur);
+  for(let k=1;k<=pool.length;k++){
+    const x=pool[(i+dir*k+pool.length*k)%pool.length];
+    if(show==='all'||inView(x)||x.id===cur){if(x.id!==cur)return pick(x.id,true)}
+  }
+  toast('No more songs in this filter.');
+}
+function rate(r){
+  const s=song();if(!s)return;
+  const nr=rates[s.id]?.r===r?null:r;
+  if(nr)rates[s.id]={r:nr,at:Date.now()};else delete rates[s.id];
+  store('sp-rates',rates);render();
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+    onReady:()=>{ready=true;toast('');if(wantPlay&&song())start(song())},
+    onStateChange:e=>{playing=e.data===1;$('#pp').textContent=playing?'❚❚ Pause':'▶ Play';if(e.data===0&&$('#auto').checked)step(1)},
+    onError:()=>{const s=song();if(s){bad[s.id]=1;store('sp-bad',bad)}render();toast("This one can't play here. Use Open on YouTube. Skipping…");if($('#auto').checked)setTimeout(()=>step(1),2500)}
+  }});
+};
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]');if(g){genre=g.dataset.g;render();return}
+  const sh=e.target.closest('[data-show]');if(sh){show=sh.dataset.show;render();return}
+  const rb=e.target.closest('.rate button');if(rb){rate(rb.dataset.r);return}
+  const li=e.target.closest('li[data-id]');if(li){pick(li.dataset.id,true);window.scrollTo({top:0,behavior:'smooth'})}
+});
+$('#pp').onclick=()=>{const s=song();if(!s)return;if(!ready){start(s);return}const st=player.getPlayerState?.();if(st===1)player.pauseVideo();else if(st===2)player.playVideo();else start(s)};
+$('#next').onclick=()=>step(1);
+$('#prev').onclick=()=>step(-1);
+$('#copy').onclick=async()=>{
+  const by=k=>songs.filter(s=>rates[s.id]?.r===k).map(s=>`${s.n} ${s.artist} - ${s.title}`);
+  const rounds=[...new Set(songs.map(s=>s.round))].join(', ');
+  const t=[`Song player ratings (round ${rounds})`,`Like: ${by('like').join('; ')||'none'}`,`Nah: ${by('nah').join('; ')||'none'}`,`Knew it: ${by('knew').join('; ')||'none'}`,`Not rated: ${songs.filter(s=>!rates[s.id]?.r).map(s=>s.n).join(', ')||'none'}`,`Can't play here: ${songs.filter(s=>bad[s.id]).map(s=>s.n).join(', ')||'none'}`].join('\n');
+  const box=$('#copyBox');box.value=t;box.style.display='block';
+  try{await navigator.clipboard.writeText(t);toast('Copied. Paste it to Claude.')}catch{box.select();toast('Select the text below and copy it.')}
+};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;({'1':()=>rate('like'),'2':()=>rate('nah'),'3':()=>rate('knew'),'ArrowRight':()=>step(1),'ArrowLeft':()=>step(-1),' ':()=>{e.preventDefault();$('#pp').click()}})[e.key]?.()});
+
+fetch('songs.json',{cache:'no-cache'}).then(r=>r.json()).then(list=>{
+  songs=list.filter(s=>/^[\w-]{11}$/.test(s.vid)).sort((a,b)=>a.round-b.round||a.n-b.n);
+  songs.forEach(s=>{if(s.r&&!rates[s.id])rates[s.id]={r:s.r,at:0}});store('sp-rates',rates);
+  if(!song())cur=(view()[0]||songs[0])?.id||null;
+  render();
+}).catch(()=>{$('#stat').textContent='Could not load songs. Reload the page.'});
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.body.appendChild(tag);
+}
+</script>
+</body>
+</html>
