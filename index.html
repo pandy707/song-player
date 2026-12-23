@@ -790,7 +790,7 @@ function boot(vid){
   if(player||!vid)return;cuedId=vid;
   player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:vid,playerVars:{playsinline:1,rel:0,modestbranding:1,start:Math.floor(startFor(vid))},events:{
     onReady:()=>{ready=true;const it=item();if(it&&(pendingPlay||cuedId!==it.vid))cue(it.vid,pendingPlay)},
-    onStateChange:e=>{playing=e.data===1;setPP(e.data===3);if(e.data===1)addRecent();if(e.data===1){const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0&&S.auto)step(1)},
+    onStateChange:e=>{playing=e.data===1;setPP(e.data===3);if(e.data===1){addRecent();const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0&&S.auto)step(1)},
     onError:()=>blocked()
   }});
 }
@@ -915,7 +915,6 @@ function copy(onlyNew){
 }
 $('#copyNew').onclick=()=>copy(true);$('#copyAll').onclick=()=>copy(false);
 
-/* ===== v2.7 features ===== */
 const MOODS={Any:'Any mood',Chill:'😌 Chill',Hype:'🔥 Hype',Sad:'🌧 Sad',Vibe:'🌊 Vibe'};
 const STARTS=load('sp-start',{});
 let RECENT=load('sp-recent',[]);
@@ -1074,10 +1073,8 @@ $('#bkLoad').onclick=()=>$('#bkFile').click();
 $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{mergeIn(JSON.parse(await f.text()));toast('Backup loaded. Reloading…');setTimeout(()=>location.reload(),900)}catch{toast("That file isn't a Music Recommender backup.")}e.target.value=''});
 $('#syCopy').onclick=async()=>{const c=await pack(dump());if(copyText(c))toast('Sync code copied ('+Math.round(c.length/1024)+' KB). Paste it on your other device in Settings → Paste sync code.');else{$('#syBox').hidden=false;$('#syBox').value=c;$('#syBox').select();toast('Copy the code in the box.')}};
 $('#syPaste').onclick=async()=>{const box=$('#syBox');if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();toast('Paste the sync code in the box, then tap Paste sync code again.');return}try{mergeIn(await unpack(box.value));toast('Synced. Reloading…');setTimeout(()=>location.reload(),900)}catch{toast("That code didn't work. Copy it again from the other device.")}};
-/* ===== end v2.7 ===== */
 
-
-/* ===== v2.9: playlist stats + do-for-all ===== */
+/* Playlist stats + do-for-all */
 function topArts(l,n){const m={};l.songs.forEach(x=>{const s=pso(x,l.name),k=ak(s);if(!k)return;(m[k]??={n:an(s),c:0}).c++});return Object.values(m).sort((a,b)=>b.c-a.c).slice(0,n)}
 $('#plTop').onclick=()=>{const l=PL?.lists[S.pl];if(!l)return;const t=topArts(l,40);
   openSheet('📊 Top artists in '+l.name,'<p class="shSub">Tap one to see their songs</p>'+t.map((a,i)=>'<li data-pa="'+esc(a.n)+'"><span class="t"><b>'+(i+1)+'. '+esc(a.n)+'</b><span>'+a.c+' songs</span></span></li>').join(''))};
@@ -1131,9 +1128,8 @@ function bulk(a){
   store('sp-rates',rates);store('sp-fav',fav);store('sp-more',more);store('sp-art',art);store('sp-queue',Q);store('sp-sent',sent);store('sp-plmeta',plmeta);store('sp-bnote',bn);
   closeSheet();renderQ();render();if(!silent){SEL.clear();selMode(false)}toast('Done: '+BK[a]+' on '+n+' songs.'+(silent?' Undo is in ⚡ Do for all.':' Undo: tap Select, then Do for selected.'));
 }
-/* ===== end v2.9 ===== */
 
-/* ===== v2.10: find any song (Apple Music search, no login) ===== */
+/* Find any song (Apple Music search, no login) */
 const want=load('sp-want',{});
 let fRes=[],fAud=null,fPlaying=null,pli=null;
 const plIndex=()=>pli||(pli=(PL?.lists||[]).flatMap(l=>l.songs.map(x=>N(x.t+' '+x.c))));
@@ -1174,9 +1170,7 @@ $('#findBtn').onclick=()=>{const on=$('#find').hidden;$('#find').hidden=!on;$('#
 $('#fGo').onclick=()=>find($('#fq').value);
 $('#fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find(e.target.value)}});
 $('#fHide').addEventListener('change',renderFind);
-/* ===== end v2.10 ===== */
 
-/* ===== v2.11 ===== */
 let AR=null;
 function artIndex(){
   if(AR)return AR;const m={};
@@ -1207,9 +1201,8 @@ document.addEventListener('click',e=>{if(e.target.id!=='ccBtn'||!ready)return;tr
  setTimeout(check,8000);setInterval(check,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});}
 /* Remember your last Find search. */
 $('#fq').value=S.fq||'';$('#fq').addEventListener('change',e=>{S.fq=e.target.value;saveSet()});
-/* ===== end v2.11 ===== */
 
-/* ===== v2.12: tap featured artists ===== */
+/* Tap featured artists */
 const CRSPLIT=/,(?! the )| ft\.?\s| feat\.?\s| featuring | x | & | with /i;
 function credits(s){
   const names=String(s.artist||'').split(CRSPLIT);
@@ -1218,9 +1211,7 @@ function credits(s){
   const seen=new Set();return names.map(n=>n.replace(/\s*[\(\[].*$/,'').replace(/\b(official|video|audio|music|lyrics?|visualizer)\b.*$/i,'').trim()).filter(n=>{const k=N(n);if(!k||k.length<2||seen.has(k))return false;seen.add(k);return true});
 }
 const crKeys=x=>x._ck??(x._ck=credits(x).map(N));
-/* ===== end v2.12 ===== */
 
-/* ===== v2.13 ===== */
 /* Select many */
 const SEL=new Set();
 function markSel(){$$('#list li[data-id]').forEach(li=>li.classList.toggle('picked',SEL.has(li.dataset.id)));$('#selN').textContent=SEL.size+' selected'}
@@ -1258,9 +1249,8 @@ async function lyrFind(qs){
   $('#fList').insertAdjacentHTML('afterbegin',web);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-web]');if(b)open('https://www.google.com/search?q='+encodeURIComponent('"'+b.dataset.web+'" lyrics'),'_blank','noopener')});
-/* ===== end v2.13 ===== */
 
-/* ===== v2.14: compact layout ===== */
+/* Compact layout */
 $('#uiMore').onclick=()=>{const on=!document.body.classList.contains('uiOpen');document.body.classList.toggle('uiOpen',on);$('#uiMore').textContent=on?'▴ Fewer options':'⋯ More options';$('#uiMore').setAttribute('aria-expanded',on)};
 function renderUp(){
   const out=[];
@@ -1271,7 +1261,6 @@ function renderUp(){
   }
   $('#upStrip').innerHTML=out.join('')||'<p class="empty">Nothing up next.</p>';
 }
-/* ===== end v2.14 ===== */
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;
   const f={' ':playPause,'1':()=>rate('like'),'2':()=>rate('ok'),'3':()=>rate('nah'),'4':()=>rate('knew'),'f':toggleFav,'m':toggleMore,'y':()=>$('#oLyr').click(),'t':toggleTheater,'b':()=>$('#oBlind').click(),'Escape':()=>{closeSheet();bigLyr(false)},'ArrowRight':()=>step(1),'ArrowLeft':()=>step(-1),'j':()=>seek(-S.step),'l':()=>seek(S.step)}[e.key];
