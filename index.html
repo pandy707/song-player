@@ -107,6 +107,12 @@ h2{font-size:18px;margin:22px 0 8px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .box p{margin:0;color:var(--dim);font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#lkRow[hidden]{display:none}
+#lkIn{flex:1;min-width:0;min-height:44px;font-size:16px;letter-spacing:.06em}
+.lkQr{background:#fff;border-radius:14px;width:min(260px,70vw);margin:8px auto}
+.lkNote{margin:8px 0;color:var(--dim);font-size:14px}
+.lkQr svg{display:block;width:100%;height:auto}
+.lkCode{text-align:center;font-size:24px;font-weight:900;letter-spacing:.06em;margin:8px 0;user-select:all}
 input[type=search]{width:100%;border-radius:14px;font-size:16px;cursor:text;margin:6px 0 8px}
 .stick #q,.stick #q2{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.35);background:var(--card2)}
 ol{list-style:none;margin:0;padding:0}
@@ -432,14 +438,21 @@ nav button{font-size:12px}
 <label><span>Blind mode<small>Hide names until you rate. Shortcut: B</small></span><input type="checkbox" id="oBlind"></label>
 <label><span>Skip buttons jump</span><select id="oStep" aria-label="Skip by"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15">15 sec</option><option value="30">30 sec</option></select></label>
 </div>
+<h2>Link phone and PC</h2>
+<div class="box">
+<p>Link once, then your ratings, favorites and artists merge by themselves when the app is open on both.</p>
+<p id="lkStat" role="status"></p>
+<div class="row"><button id="lkNew">Link a device</button><button id="lkEnter">Enter a code</button><button id="lkOff" hidden>Unlink</button></div>
+<div class="row" id="lkRow" hidden><input id="lkIn" placeholder="XXXX-XXXX-XXXX" aria-label="Link code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button id="lkGo">Link</button></div>
+</div>
 <h2>Your data</h2>
 <div class="box">
-<p>Your ratings only live on this device. Save a backup file, or move them to another device with a sync code.</p>
+<p>Your ratings only live on your own devices. Save a backup file to be safe. Can't link? Use a sync code.</p>
 <div class="row"><button id="bkSave">Save backup file</button><button id="bkLoad">Load backup file</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
 <div class="row"><button id="syCopy">Copy sync code</button><button id="syPaste">Paste sync code</button></div>
 <textarea id="syBox" hidden placeholder="Paste a sync code here, then tap Paste sync code again" aria-label="Sync code"></textarea>
 </div>
-<p class="keys">Version 2.15</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
+<p class="keys">Version 2.16</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
 </section>
 </main>
 
@@ -464,7 +477,19 @@ nav button{font-size:12px}
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+/* Linked devices need to know when each entry last changed, removals too. */
+const SYNCED=['sp-rates','sp-fav','sp-more','sp-art','sp-sent','sp-plmeta','sp-loff','sp-start','sp-want'],MODS=load('sp-mods',{});let onSync=null;
+function stamp(k,v){
+  const o=load(k,{}),m=MODS[k]??={};let ch=false;
+  new Set([...Object.keys(o),...Object.keys(v)]).forEach(id=>{
+    if(JSON.stringify(o[id])===JSON.stringify(v[id]))return;ch=true;
+    if(k==='sp-rates'&&v[id]&&((!o[id]&&!v[id].at)||(v[id].at||0)>=Math.max(m[id]||0,o[id]?.at||0)))return;
+    m[id]=Date.now();
+  });
+  if(ch){put('sp-mods',MODS);onSync?.()}
+}
+const store=(k,v)=>{if(SYNCED.includes(k))stamp(k,v);put(k,v)};
 const W={like:'Like',ok:"It's ok",nah:'Nah',knew:'Know it alr'};
 const S=Object.assign({genre:'All',show:'un',auto:true,next:true,shuf:false,wake:false,step:5,theme:'dark',bg:'',acc:'',audio:false,clean:false,lyr:true,autoLy:true,arF:'up',mood:'Any',intro:0,fade:false,blind:false,view:'disc',pl:0,w:1040,th:false},load('sp-set',{}));
 let songs=[],PL=null,rates=load('sp-rates',{}),bad=load('sp-bad',{}),sent=load('sp-sent',{}),fav=load('sp-fav',{}),more=load('sp-more',{}),cur=load('sp-cur',null),alt=load('sp-alt',{}),plmeta=load('sp-plmeta',{}),Q=load('sp-queue',[]);
@@ -1054,11 +1079,11 @@ function renderStats(){
 }
 
 /* Backup and sync. Your ratings only live on this device, so keep a copy. */
-function dump(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('sp-')&&k!=='sp-set')d[k]=localStorage.getItem(k)}return{app:'music-recommender',v:1,at:Date.now(),data:d}}
+function dump(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('sp-')&&!['sp-set','sp-link','sp-mods'].includes(k))d[k]=localStorage.getItem(k)}return{app:'music-recommender',v:1,at:Date.now(),data:d}}
 function mergeIn(obj){
   if(!obj||obj.app!=='music-recommender'||!obj.data)throw new Error('bad');
   const inc=k=>{try{return JSON.parse(obj.data[k])}catch{return null}};
-  const maps=['sp-fav','sp-more','sp-art','sp-sent','sp-bad','sp-alt','sp-plmeta','sp-loff','sp-start'];
+  const maps=['sp-fav','sp-more','sp-art','sp-sent','sp-bad','sp-alt','sp-plmeta','sp-loff','sp-start','sp-want'];
   maps.forEach(k=>{const a=inc(k);if(a&&typeof a==='object')store(k,Object.assign({},a,load(k,{})))});
   const ri=inc('sp-rates')||{},rl=load('sp-rates',{});Object.entries(ri).forEach(([id,v])=>{if(!rl[id]||(v.at||0)>(rl[id].at||0))rl[id]=v});store('sp-rates',rl);
   ['sp-queue','sp-recent'].forEach(k=>{if(!load(k,[]).length&&inc(k))store(k,inc(k))});
@@ -1073,6 +1098,102 @@ $('#bkLoad').onclick=()=>$('#bkFile').click();
 $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{mergeIn(JSON.parse(await f.text()));toast('Backup loaded. Reloading…');setTimeout(()=>location.reload(),900)}catch{toast("That file isn't a Music Recommender backup.")}e.target.value=''});
 $('#syCopy').onclick=async()=>{const c=await pack(dump());if(copyText(c))toast('Sync code copied ('+Math.round(c.length/1024)+' KB). Paste it on your other device in Settings → Paste sync code.');else{$('#syBox').hidden=false;$('#syBox').value=c;$('#syBox').select();toast('Copy the code in the box.')}};
 $('#syPaste').onclick=async()=>{const box=$('#syBox');if(box.hidden||!box.value.trim()){box.hidden=false;box.value='';box.focus();toast('Paste the sync code in the box, then tap Paste sync code again.');return}try{mergeIn(await unpack(box.value));toast('Synced. Reloading…');setTimeout(()=>location.reload(),900)}catch{toast("That code didn't work. Copy it again from the other device.")}};
+
+/* Link phone and PC: both hold the same secret code. Data goes straight between them (WebRTC), encrypted with that code.
+   The public PeerJS server only helps them find each other. */
+const LKABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LIVE={'sp-rates':()=>rates,'sp-fav':()=>fav,'sp-more':()=>more,'sp-art':()=>art,'sp-sent':()=>sent,'sp-plmeta':()=>plmeta,'sp-loff':()=>LOFF,'sp-start':()=>STARTS,'sp-want':()=>want};
+let lk=load('sp-link',null),lkSec=null,peer=null,lkGen=0,lkTick=0,lkRetry,lkPushT,lkAt=0;
+const lkConns=new Set();
+const lkUp=()=>[...lkConns].some(c=>c.ok);
+const js=u=>new Promise((y,n)=>{if(document.querySelector('script[src="'+u+'"]')?.dataset.ok)return y();const s=document.createElement('script');s.src=u;s.onload=()=>{s.dataset.ok=1;y()};s.onerror=()=>{s.remove();n(new Error('load'))};document.head.appendChild(s)});
+async function lkDerive(code){
+  const te=new TextEncoder(),b=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
+  const x=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('music-recommender-link'),iterations:200000},b,384));
+  return{code,id:'mr'+[...x.slice(0,16)].map(n=>n.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',x.slice(16),'AES-GCM',false,['encrypt','decrypt'])};
+}
+/* Newest change wins, song by song. Removals count as changes, so an un-favorite doesn't come back. */
+const lkTs=(k,m,id,v)=>Math.max(m?.[id]||0,(k==='sp-rates'||k==='sp-want'?v?.at:typeof v==='number'?v:0)||0);
+function lkMerge(o){
+  let ch=false;
+  for(const k in LIVE){
+    const rv=o.maps?.[k]||{},rm=o.mods?.[k]||{},l=LIVE[k](),m=MODS[k]??={};let c=false;
+    new Set([...Object.keys(rv),...Object.keys(rm)]).forEach(id=>{
+      const a=JSON.stringify(l[id]),b=JSON.stringify(rv[id]);if(a===b)return;
+      const lt=lkTs(k,m,id,l[id]),rt=lkTs(k,rm,id,rv[id]);
+      if(rt<lt||(rt===lt&&a!==undefined&&(b===undefined||b<a)))return;
+      if(b===undefined)delete l[id];else l[id]=rv[id];
+      if(rm[id])m[id]=rm[id];else delete m[id];
+      c=true;
+    });
+    if(c){ch=true;put(k,l)}
+  }
+  if(ch)put('sp-mods',MODS);
+  return ch;
+}
+async function lkSend(c){
+  if(!c.open)return;const sec=lkSec,maps={};for(const k in LIVE)maps[k]=LIVE[k]();
+  const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},sec.key,new TextEncoder().encode(await pack({maps,mods:MODS}))));
+  const out=new Uint8Array(12+d.length);out.set(iv);out.set(d,12);if(c.open)c.send(out);
+}
+async function lkGot(c,raw){
+  c.last=Date.now();
+  if(raw==='ping'){c.send('pong');return}
+  if(typeof raw==='string')return;
+  let o;try{const u=new Uint8Array(raw);o=await unpack(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},lkSec.key,u.slice(12))))}catch{c.close();return}
+  if(!lkConns.has(c))return;
+  const first=!c.ok;c.ok=true;lkAt=Date.now();
+  if(lkMerge(o)){bulkUndo=null;undo=null;render();if(S.view!=='disc')renderList();lkConns.forEach(x=>{if(x!==c)lkSend(x)})}
+  if(first)toast('Linked. Your ratings match on both devices ✓');
+  lkShow();
+}
+function lkWire(c){
+  c.last=Date.now();lkConns.add(c);
+  const gone=()=>{lkConns.delete(c);lkShow()};
+  c.on('open',()=>lkSend(c));c.on('data',d=>lkGot(c,d));c.on('close',gone);c.on('error',gone);
+}
+const lkDial=()=>{if(peer?.open&&!lk.host&&!lkConns.size)lkWire(peer.connect(lkSec.id,{serialization:'binary',reliable:true}))};
+function lkStop(){lkGen++;clearTimeout(lkRetry);lkConns.clear();peer?.destroy();peer=null}
+async function lkStart(){
+  lkStop();lkShow();if(!lk)return;const g=lkGen,again=()=>{if(g===lkGen){clearTimeout(lkRetry);lkRetry=setTimeout(lkStart,10000)}};
+  try{await js('lib/peerjs.min.js');if(lkSec?.code!==lk?.code)lkSec=await lkDerive(lk.code)}catch{again();return}
+  if(g!==lkGen)return;
+  const p=peer=lk.host?new Peer(lkSec.id):new Peer();
+  p.on('open',lkDial);p.on('connection',lkWire);
+  p.on('disconnected',()=>setTimeout(()=>{if(g===lkGen&&!p.destroyed&&p.disconnected)p.reconnect()},3000));
+  p.on('error',e=>{if(e.type==='peer-unavailable')lkConns.forEach(c=>{if(!c.ok)lkConns.delete(c)});else if(!lkUp())again()});
+}
+setInterval(()=>{if(!lk)return;lkTick++;const now=Date.now();
+  lkConns.forEach(c=>{if(now-c.last>(lk.host?90000:25000)){lkConns.delete(c);c.close();lkShow()}else if(c.open&&!lk.host)c.send('ping')});
+  if(lkTick%2)lkDial()},8000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lk&&!lkUp())lkStart()});
+onSync=()=>{clearTimeout(lkPushT);lkPushT=setTimeout(()=>lkConns.forEach(lkSend),700)};
+const lkClean=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const lkNice=c=>c.match(/.{4}/g).join('-');
+const lkValid=c=>c.length===12&&[...c].every(x=>LKABC.includes(x));
+function lkSet(v){lk=v;put('sp-link',v);lkStart()}
+function lkShow(){
+  const on=!!lk;$('#lkNew').textContent=on?'Show the code':'Link a device';$('#lkEnter').hidden=on;$('#lkOff').hidden=!on;if(on)$('#lkRow').hidden=true;
+  $('#lkStat').textContent=!on?'Not linked yet.':lkUp()?'🟢 Connected. Changes show up on both right away.':'🟡 Linked. Waiting for your other device. Open the app there too.'+(lkAt?' Last synced '+new Date(lkAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'');
+}
+$('#lkNew').onclick=async()=>{
+  if(!lk)lkSet({host:true,code:[...crypto.getRandomValues(new Uint8Array(12))].map(n=>LKABC[n&31]).join('')});
+  try{await js('lib/qrcode.js')}catch{toast("Couldn't load the QR code. Check your internet.");return}
+  const qr=qrcode(0,'M');qr.addData(location.origin+location.pathname+'#link='+lk.code);qr.make();
+  openSheet('🔗 Link your other device','<div class="lkQr">'+qr.createSvgTag({cellSize:6,margin:18,scalable:true})+'</div><p class="lkNote">Scan this with your phone camera. Or open the app there, go to Settings, tap Enter a code, and type:</p><p class="lkCode">'+lkNice(lk.code)+'</p><p class="lkNote">Keep this code private. Anyone who has it can see and change your ratings.</p>');
+};
+function lkJoin(c){c=lkClean(c);if(!lkValid(c)){toast("That code doesn't look right. It has 12 letters and numbers.");return}closeSheet();if(lk?.code!==c)lkSet({host:false,code:c});toast('Linking…')}
+$('#lkEnter').onclick=()=>{$('#lkRow').hidden=false;$('#lkIn').focus()};
+$('#lkGo').onclick=()=>lkJoin($('#lkIn').value);
+$('#lkIn').addEventListener('keydown',e=>{if(e.key==='Enter')lkJoin(e.target.value)});
+$('#lkOff').onclick=()=>{lkSet(null);toast('Unlinked. Your ratings stay on this device.')};
+function lkHash(){
+  const m=location.hash.match(/^#link=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+  const c=lkClean(m[1]);if(!lkValid(c)||lk?.code===c)return;
+  openSheet('🔗 Link this device?','<p class="lkNote">Ratings, favorites and artists will merge with your other device. Only say yes if you just scanned your own code.</p><div class="bulkG"><button id="lkYes">Yes, link them</button></div>');
+  $('#lkYes').onclick=()=>lkJoin(c);
+}
+window.addEventListener('hashchange',lkHash);
 
 /* Playlist stats + do-for-all */
 function topArts(l,n){const m={};l.songs.forEach(x=>{const s=pso(x,l.name),k=ak(s);if(!k)return;(m[k]??={n:an(s),c:0}).c++});return Object.values(m).sort((a,b)=>b.c-a.c).slice(0,n)}
@@ -1268,6 +1389,7 @@ document.addEventListener('keydown',e=>{
 });
 
 applyLook();setView(S.view==='set'?'disc':S.view);
+lkStart();lkHash();
 Promise.all([fetch('songs.json',{cache:'no-cache'}).then(r=>r.json()),fetch('playlists.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([list,pl])=>{
   PL=pl;if(pl){pl.lists.forEach(l=>l.songs.forEach(s=>{inPl.add(s.v);plKeys.push(N(s.t+' '+s.c))}))}
   songs=list.filter(s=>/^[\w-]{11}$/.test(s.vid)).sort((a,b)=>a.round-b.round||a.n-b.n);
