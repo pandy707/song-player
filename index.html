@@ -231,6 +231,10 @@ li{content-visibility:auto;contain-intrinsic-size:auto 61px}
 #lyr.big #lyrBox p.on{font-size:32px;color:var(--acc)}
 #lyr.big #lyrClose{display:inline-flex;align-items:center}
 .bigly nav,.bigly #mini{display:none!important}
+#lyr.big #lyrHead button{min-height:44px;font-size:15px;padding:0 14px}
+#lyr.big #lyrClose{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+body.bigly{overflow:hidden}
+.bigly #now{z-index:30} /* lifts Big lyrics over the rest of the page in both looks */
 #sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s}
 .sheetIn{width:100%;max-width:720px;max-height:82dvh;overflow-y:auto;background:var(--card2);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));animation:up .25s cubic-bezier(.2,.8,.3,1)}
 .sheetHead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;font-weight:800;margin-bottom:6px}
@@ -367,6 +371,8 @@ body:not(.v2) .nw{display:none!important}
 .v2 #now>.acts,.v2 #now>.tools,.v2 #uiMore,.v2 #aUp,.v2 #aDown,.v2 #aName{display:none}
 .v2 #artRow>span{font-size:0;margin:0}.v2 #feats{font-size:13px}.v2 #feats small{margin:0 2px 0 0}.v2 #feats button{background:color-mix(in srgb,var(--ink) 9%,transparent)}.v2 #artRow:has(#feats:empty){display:none}
 .v2 #lyr,.v2 #qBox,.v2 #knewRow,.v2 #okRow{border-color:transparent;border-radius:14px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+/* Big lyrics covers the whole screen, so it needs a solid background. The see-through one above made the buttons behind it look tappable. */
+.v2 #lyr.big{background:var(--bg);border-radius:0}
 /* Lists */
 .v2 li{border-radius:10px;padding:7px 8px;contain-intrinsic-size:auto 56px}
 .v2 li img{width:72px;height:41px;border-radius:7px}
@@ -511,7 +517,7 @@ body:not(.v2) .nw{display:none!important}
 </div>
 <input id="q" type="search" placeholder="Search songs, artists or genres" aria-label="Search picks">
 <div class="tools"><button id="smartBtn" aria-pressed="false" title="Songs most like your likes go first" data-i="sort"><span class="e">🧠 </span>Smart order</button><button id="quickBtn" aria-pressed="false" title="Plays 30 seconds from the middle, then waits for your rating" data-i="fast"><span class="e">⏩ </span>Quick rate</button></div>
-<div class="tools"><button id="findBtn" data-i="search"><span class="e">🔎 </span>Find any song or artist</button></div>
+<div class="tools"><button id="findBtn" data-i="search"><span class="e">🔎 </span>Find any song or artist</button><button data-go="recentBtn" data-i="past"><span class="e">🕘 </span>Recently played</button></div>
 <div id="find" class="box" hidden>
 <div class="row"><input id="fq" type="search" placeholder="Artist or song name" aria-label="Find songs" style="flex:1;margin:0"><select id="fMode" aria-label="Search by"><option value="artist">By artist</option><option value="song">By song</option><option value="lyr">By lyrics</option></select><button id="fGo">Search</button></div>
 <label class="bkOnly"><input type="checkbox" id="fHide" checked> Hide songs already in my Musi</label>
@@ -540,7 +546,7 @@ body:not(.v2) .nw{display:none!important}
 <div class="chips" id="pls" role="group" aria-label="Your Musi playlists"></div>
 <input id="q2" type="search" placeholder="Search this playlist" aria-label="Search playlist">
 <div class="row" style="justify-content:space-between"><h2 id="plh" style="margin:6px 0">Playlist</h2><button id="plShuf">Shuffle play</button></div>
-<div class="tools" id="plTools"><button id="plTop" data-i="chart"><span class="e">📊 </span>Top artists</button><button id="plAll" data-i="bolt"><span class="e">⚡ </span>Do for all</button></div>
+<div class="tools" id="plTools"><button id="plTop" data-i="chart"><span class="e">📊 </span>Top artists</button><button id="plAll" data-i="bolt"><span class="e">⚡ </span>Do for all</button><button data-go="recentBtn" data-i="past"><span class="e">🕘 </span>Recently played</button></div>
 <ol id="plist"></ol>
 <div id="plSent"></div>
 <div id="also2" class="also"></div>
@@ -602,7 +608,7 @@ body:not(.v2) .nw{display:none!important}
 <div class="row"><button id="syCopy">Copy sync code</button><button id="syPaste">Paste sync code</button></div>
 <textarea id="syBox" hidden placeholder="Paste a sync code here, then tap Paste sync code again" aria-label="Sync code"></textarea>
 </div>
-<p class="keys">Version 2.29</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · S songs like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
+<p class="keys">Version 2.30</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · S songs like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
 </section>
 </main>
 
@@ -685,7 +691,7 @@ addEventListener('pageshow',e=>{if(e.persisted)pullAll()});document.addEventList
 const W={like:'Like',ok:"It's ok",nah:'Nah',knew:'Know it alr'};
 const S=Object.assign({genre:'All',show:'un',auto:true,next:true,shuf:false,smart:true,quick:false,wake:false,step:5,theme:'dark',bg:'',acc:'',audio:false,clean:false,lyr:true,autoLy:true,arF:'up',mood:'Any',intro:0,fade:false,blind:false,view:'disc',pl:0,w:1040,th:false},load('sp-set',{}));
 let songs=[],PL=null,rates=load('sp-rates',{}),bad=load('sp-bad',{}),sent=load('sp-sent',{}),fav=load('sp-fav',{}),more=load('sp-more',{}),cur=load('sp-cur',null),alt=load('sp-alt',{}),plmeta=load('sp-plmeta',{}),Q=load('sp-queue',[]);
-let q='',q2='',plShown=60,mode='rec',pcur=null,player=null,ready=false,hist=[],undo=null,wl=null,pendingPlay=false,cuedId=null,playing=false,inPl=new Set();
+let q='',q2='',plShown=60,mode='rec',pcur=null,player=null,ready=false,BACK=[],curPlayed=false,undo=null,wl=null,pendingPlay=false,cuedId=null,playing=false,inPl=new Set();
 /* S.col: the player's width you dragged, in px (none = automatic). It is written only by colSave. Every other save keeps the one that is stored, so an older tab can't undo it. */
 const colOk=v=>typeof v==='number'&&v>=320&&v<=10000?v:undefined,colIn=()=>{const s=load('sp-set',null);if(s&&kind(s)==='object')S.col=colOk(s.col)};S.col=colOk(S.col);
 const saveSet=()=>{colIn();store('sp-set',S)};
@@ -1008,14 +1014,19 @@ let pft;function prefetchNext(){
 let started=0; /* goes up each time another song is put on, by you, a headset, a swipe or by itself */
 function pick(id,play,noHist){hTick();started++;
   cameBy=nextBy||'you';nextBy='';
-  if(!noHist&&mode==='rec'&&cur&&cur!==id)hist.push(cur);
+  if(!noHist)noteBack(id);curPlayed=false;
   mode='rec';cur=id;if(play)heard.add(id);store('sp-cur',cur);go(play);
 }
-function playPl(x,play){hTick();started++;cameBy=nextBy||'you';nextBy='';mode='pl';pcur=x;go(play)}
+function playPl(x,play,noHist){hTick();started++;cameBy=nextBy||'you';nextBy='';if(!noHist)noteBack('p:'+x.v);curPlayed=false;mode='pl';pcur=x;go(play)}
+/* Back goes to the song you really heard before this one, from your picks or your playlists. A song that never started playing is left out.
+   It starts out with your Recently played list, so Back still works after the app reloads. */
+function noteBack(nk){const it=item();if(!it||!curPlayed||it.key===nk||BACK.at(-1)?.k===it.key)return;BACK.push(it.pl?{k:it.key,t:'p',v:pcur.v}:{k:it.key,t:'r',id:it.s.id});if(BACK.length>100)BACK.shift()}
+function popBack(){const k=item()?.key;while(BACK.length){const e=BACK.pop();if(e.k===k)continue;if(e.t==='r'){if(songs.some(s=>s.id===e.id))return{id:e.id}}else{const x=e.v&&findPl(e.v);if(x)return{x}}}return null}
 function pickPl(v,play){const x=plSongs().find(z=>z.v===v);if(!x)return;pso(x,PL.lists[S.pl]?.name);playPl(x,play)}
 const step=dir=>{stepTo(dir);nextBy=''};
 function stepTo(dir){
   nextBy=dir<0?'back':'order';if(dir>0&&Q.length){nextBy='queue';const e=Q.shift();store('sp-queue',Q);renderQ();if(e.t==='r'&&songs.some(s=>s.id===e.id))return pick(e.id,true);const x=e.t==='p'&&findPl(e.v);if(x)return playPl(x,true);return step(1)}
+  if(dir<0){const e=popBack();if(e)return e.x?playPl(e.x,true,true):pick(e.id,true,true)} /* nothing heard before? then the song before this one in the list */
   if(mode==='pl'&&pcur?._s?.list===FOUND&&!plView().some(x=>x.v===pcur.v)){mode='rec';if(dir<0)return pick(cur,true,true)} /* a song you searched for: back to your picks */
   if(mode==='pl'){
     const a=plView(),good=a.filter(x=>x.v===pcur?.v||!bad['p:'+x.v]),v=good.length>1?good:a;if(!v.length)return; /* songs that can't play are passed over */
@@ -1023,7 +1034,6 @@ function stepTo(dir){
     if(S.shuf&&dir>0)nextBy='shuffle';if(S.shuf&&dir>0)return pickPl(v[Math.floor(Math.random()*v.length)].v,true);
     const i=v.findIndex(x=>x.v===pcur?.v);return pickPl(v[((i+dir)%v.length+v.length)%v.length].v,true);
   }
-  if(dir<0&&hist.length)return pick(hist.pop(),true,true);
   const b=base();if(!b.length)return;
   const ok=x=>x.id!==cur&&!bad[x.id]&&fits(x);
   if(S.shuf&&dir>0){const c=b.filter(ok);nextBy='shuffle';if(c.length)return pick(c[Math.floor(Math.random()*c.length)].id,true);return toast('No more songs in this filter.')}
@@ -1195,7 +1205,7 @@ function boot(vid){
   if(player||!vid)return;cuedId=vid;
   player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:vid,playerVars:{playsinline:1,rel:0,modestbranding:1,start:Math.floor(startFor(vid))},events:{
     onReady:()=>{ready=true;const it=item();if(it&&(pendingPlay||cuedId!==it.vid))cue(it.vid,pendingPlay)},
-    onStateChange:e=>{hTick();if(e.data===0)hNow={k:null,s:0,done:false};playing=e.data===1;hAt=playing?Date.now():0;hPos=hCt();setPP(e.data===3);if(e.data===1){failed=null;again=null;skips=0;playedOnce=true;wantPlay=true;addRecent();const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0){if(quickOn())quickWait();else if(S.auto)step(1)}},
+    onStateChange:e=>{hTick();if(e.data===0)hNow={k:null,s:0,done:false};playing=e.data===1;hAt=playing?Date.now():0;hPos=hCt();setPP(e.data===3);if(e.data===1){failed=null;again=null;skips=0;playedOnce=true;wantPlay=true;curPlayed=true;addRecent();const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0){if(quickOn())quickWait();else if(S.auto)step(1)}},
     onError:e=>blocked(e?.data)
   }});
 }
@@ -1327,6 +1337,7 @@ $('#copyNew').onclick=()=>copy(true);$('#copyAll').onclick=()=>copy(false);
 const MOODS={Any:'Any mood',Chill:'😌 Chill',Hype:'🔥 Hype',Sad:'🌧 Sad',Vibe:'🌊 Vibe'};
 const STARTS=load('sp-start',{});
 let RECENT=load('sp-recent',[]);
+BACK=RECENT.slice(0,50).reverse().map(e=>({k:e.k,t:e.t,id:e.id,v:e.v}));
 const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const hid=s=>!!(S.blind&&s&&!R(s.id)?.r);
 const startFor=v=>STARTS[v]??(S.intro||0);
@@ -1430,11 +1441,16 @@ $('#startBtn').onclick=()=>{
 };
 
 /* Big lyrics */
-function bigLyr(on){
+/* The phone's Back button closes it too, instead of leaving the app. */
+function bigLyr(on,fromBack){
+  const was=$('#lyr').classList.contains('big');
   if(on&&!S.lyr){S.lyr=true;saveSet();$('#oLyr').checked=true;LY.key=null;loadLyrics()}
   $('#lyr').classList.toggle('big',on);document.body.classList.toggle('bigly',on);lyShown=-1;
+  if(on&&!was)history.pushState({bigly:1},'');
+  else if(!on&&was&&!fromBack&&history.state?.bigly)history.back();
 }
 $('#bigLyr').onclick=()=>bigLyr(true);$('#lyrClose').onclick=()=>bigLyr(false);
+addEventListener('popstate',()=>{if($('#lyr').classList.contains('big'))bigLyr(false,true)});
 
 /* Recently played */
 function addRecent(){
