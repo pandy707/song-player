@@ -110,6 +110,12 @@ h2{font-size:18px;margin:22px 0 8px}
 #lkRow[hidden]{display:none}
 #lkIn{flex:1;min-width:0;min-height:44px;font-size:16px;letter-spacing:.06em}
 .lkQr{background:#fff;border-radius:14px;width:min(260px,70vw);margin:8px auto}
+#lkNowBar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--glass);font-size:14px}
+#lkNowBar[hidden]{display:none}
+#lkNowT{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lkNowBar.off #lkNowT{opacity:.65}
+#lkNowCopy{flex:none;min-height:40px}
+#lkNowCopy.done{background:var(--ok);border-color:var(--ok);color:#03200b}
 .lkNote{margin:8px 0;color:var(--dim);font-size:14px}
 .lkQr svg{display:block;width:100%;height:auto}
 .lkCode{text-align:center;font-size:24px;font-weight:900;letter-spacing:.06em;margin:8px 0;user-select:all}
@@ -458,6 +464,7 @@ body:not(.v2) .nw{display:none!important}
 <div id="colBar" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="now" aria-label="Width of the player" title="Drag to change the width. Double click: automatic."></div>
 <section id="now">
 <div id="swipeTag"></div>
+<div id="lkNowBar" hidden><span id="lkNowT"></span><button id="lkNowCopy" aria-label="Copy link to this video">Copy link</button></div>
 <div class="vid"><div id="yt"></div></div>
 <div class="meta" id="meta"></div>
 <p id="why" role="button" tabindex="0" title="Why this song?" hidden></p>
@@ -608,7 +615,7 @@ body:not(.v2) .nw{display:none!important}
 <div class="row"><button id="syCopy">Copy sync code</button><button id="syPaste">Paste sync code</button></div>
 <textarea id="syBox" hidden placeholder="Paste a sync code here, then tap Paste sync code again" aria-label="Sync code"></textarea>
 </div>
-<p class="keys">Version 2.30</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · S songs like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
+<p class="keys">Version 2.31</p><p class="keys">Keys: Space play/pause · 1–4 rate · F favorite · M more like this · S songs like this · ←/→ prev/next · J/L skip · Y lyrics · T theater · B blind</p>
 </section>
 </main>
 
@@ -1005,7 +1012,7 @@ function cue(vid,play){
   if(!ready){pendingPlay=pendingPlay||play;return}
   if(play){player.loadVideoById({videoId:vid,startSeconds:startFor(vid)});cuedId=vid}else if(cuedId!==vid){player.cueVideoById({videoId:vid,startSeconds:startFor(vid)});cuedId=vid}
 }
-function go(play){const it=item();if(!it)return;if(fAud&&!fAud.paused){fAud.pause();fPlaying=null;renderFind()}cue(it.vid,play);setMedia(it);store('sp-curvid',it.vid);render();loadLyrics();clearTimeout(pft);pft=setTimeout(prefetchNext,1200)}
+function go(play){const it=item();if(!it)return;if(fAud&&!fAud.paused){fAud.pause();fPlaying=null;renderFind()}cue(it.vid,play);setMedia(it);store('sp-curvid',it.vid);lkNowPush();render();loadLyrics();clearTimeout(pft);pft=setTimeout(prefetchNext,1200)}
 /* Get the next song's picture and lyrics ready early. */
 let pft;function prefetchNext(){
   if(mode!=='rec')return;const x=upNext()[0];
@@ -1205,7 +1212,7 @@ function boot(vid){
   if(player||!vid)return;cuedId=vid;
   player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:vid,playerVars:{playsinline:1,rel:0,modestbranding:1,start:Math.floor(startFor(vid))},events:{
     onReady:()=>{ready=true;const it=item();if(it&&(pendingPlay||cuedId!==it.vid))cue(it.vid,pendingPlay)},
-    onStateChange:e=>{hTick();if(e.data===0)hNow={k:null,s:0,done:false};playing=e.data===1;hAt=playing?Date.now():0;hPos=hCt();setPP(e.data===3);if(e.data===1){failed=null;again=null;skips=0;playedOnce=true;wantPlay=true;curPlayed=true;addRecent();const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0){if(quickOn())quickWait();else if(S.auto)step(1)}},
+    onStateChange:e=>{hTick();if(e.data===0)hNow={k:null,s:0,done:false};playing=e.data===1;hAt=playing?Date.now():0;hPos=hCt();setPP(e.data===3);if(e.data===1){failed=null;again=null;skips=0;playedOnce=true;wantPlay=true;curPlayed=true;addRecent();lkNowPush();const s=item()?.s;if(s&&bad[s.id]){delete bad[s.id];store('sp-bad',bad);render()}}if(e.data===1||e.data===2){clearTimeout(stuckT);$('#stuck').classList.remove('on')}if(e.data===0){if(quickOn())quickWait();else if(S.auto)step(1)}},
     onError:e=>blocked(e?.data)
   }});
 }
@@ -1598,6 +1605,23 @@ const LKABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LIVE={'sp-rates':()=>rates,'sp-fav':()=>fav,'sp-more':()=>more,'sp-art':()=>art,'sp-sent':()=>sent,'sp-plmeta':()=>plmeta,'sp-loff':()=>LOFF,'sp-start':()=>STARTS,'sp-want':()=>want,'sp-mine':()=>mine};
 let lk=load('sp-link',null),lkSec=null,peer=null,lkGen=0,lkTick=0,lkRetry,lkPushT,lkAt=0;
 const lkConns=new Set();
+/* "On your PC": each linked device tells the other which YouTube video it has on, so the phone can copy its exact link.
+   Its own message, never part of the merge: it can't change ratings, favorites or artists. It never starts playback.
+   A phone only tells once it has played something, so just opening the app on the phone doesn't cover the PC's song. */
+const lkPhone=/iPhone|iPad|iPod|Android|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+let lkNow=null,lkNowSig='',lkNowT;
+function lkNowMsg(){const it=item();return it&&(!lkPhone||playedOnce)?{v:it.vid,t:it.title,a:it.artist,d:lkPhone?'phone':'PC'}:null}
+async function lkEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},lkSec.key,new TextEncoder().encode(await pack(o))));const out=new Uint8Array(12+d.length);out.set(iv);out.set(d,12);return out}
+async function lkSendNow(c,now){if(!c.open)return;const b=await lkEnc({now});if(c.open)c.send(b)}
+function lkNowPush(){try{if(!lk||!lkSec)return;clearTimeout(lkNowT);lkNowT=setTimeout(()=>{const n=lkNowMsg(),s=JSON.stringify(n);if(s===lkNowSig)return;lkNowSig=s;lkConns.forEach(c=>{if(c.ok)lkSendNow(c,n)})},400)}catch{}}
+function lkNowGot(n){lkNow=n&&typeof n.v==='string'&&/^[\w-]{11}$/.test(n.v)?{v:n.v,t:String(n.t||''),a:String(n.a||''),d:n.d==='phone'?'phone':'PC'}:null;lkNowShow()}
+function lkNowShow(){
+  const b=$('#lkNowBar');if(!lk)lkNow=null;if(!lkNow){b.hidden=true;return}
+  const up=lkUp();b.hidden=false;b.classList.toggle('off',!up);
+  $('#lkNowT').textContent=(up?'On your '+lkNow.d+': ':'Last on your '+lkNow.d+' (not connected): ')+lkNow.t+(lkNow.a?' — '+lkNow.a:'');
+  $('#lkNowCopy').title='Copy https://youtu.be/'+lkNow.v;
+}
+$('#lkNowCopy').onclick=()=>{if(!lkNow)return;const u='https://youtu.be/'+lkNow.v,b=$('#lkNowCopy');if(!copyText(u)){prompt('Copy this link, then paste it in Musi:',u);return}b.textContent='Copied ✓';b.classList.add('done');toast('Copied '+u+' — paste it in Musi.');setTimeout(()=>{b.textContent='Copy link';b.classList.remove('done')},2500)};
 const lkUp=()=>[...lkConns].some(c=>c.ok);
 const js=u=>new Promise((y,n)=>{if(document.querySelector('script[src="'+u+'"]')?.dataset.ok)return y();const s=document.createElement('script');s.src=u;s.onload=()=>{s.dataset.ok=1;y()};s.onerror=()=>{s.remove();n(new Error('load'))};document.head.appendChild(s)});
 async function lkDerive(code){
@@ -1635,6 +1659,7 @@ async function lkGot(c,raw){
   if(typeof raw==='string')return;
   let o;try{const u=new Uint8Array(raw);o=await unpack(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},lkSec.key,u.slice(12))))}catch{c.close();return}
   if(!lkConns.has(c))return;
+  if(o&&'now' in o&&!o.maps){c.ok=true;lkAt=Date.now();lkNowGot(o.now);lkConns.forEach(x=>{if(x!==c&&x.ok)lkSendNow(x,o.now)});lkShow();return}
   const first=!c.ok;c.ok=true;lkAt=Date.now();
   if(lkMerge(o)){mineList();bulkUndo=null;undo=null;render();if(S.view!=='disc')renderList();lkConns.forEach(x=>{if(x!==c)lkSend(x)})}
   if(first)toast('Linked. Your ratings match on both devices ✓');
@@ -1643,7 +1668,7 @@ async function lkGot(c,raw){
 function lkWire(c){
   c.last=Date.now();lkConns.add(c);
   const gone=()=>{lkConns.delete(c);lkShow()};
-  c.on('open',()=>lkSend(c));c.on('data',d=>lkGot(c,d));c.on('close',gone);c.on('error',gone);
+  c.on('open',async()=>{await lkSend(c);lkSendNow(c,lkNowMsg())});c.on('data',d=>lkGot(c,d));c.on('close',gone);c.on('error',gone);
 }
 const lkDial=()=>{if(peer?.open&&!lk.host&&!lkConns.size)lkWire(peer.connect(lkSec.id,{serialization:'binary',reliable:true}))};
 function lkStop(){lkGen++;clearTimeout(lkRetry);lkConns.clear();peer?.destroy();peer=null}
@@ -1668,6 +1693,7 @@ function lkSet(v){lk=v;put('sp-link',v);lkStart()}
 function lkShow(){
   const on=!!lk;$('#lkNew').textContent=on?'Show the code':'Link a device';$('#lkEnter').hidden=on;$('#lkOff').hidden=!on;if(on)$('#lkRow').hidden=true;
   $('#lkStat').textContent=!on?'Not linked yet.':lkUp()?'🟢 Connected. Changes show up on both right away.':'🟡 Linked. Waiting for your other device. Open the app there too.'+(lkAt?' Last synced '+new Date(lkAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'');
+  lkNowShow();
 }
 $('#lkNew').onclick=async()=>{
   if(!lk)lkSet({host:true,code:[...crypto.getRandomValues(new Uint8Array(12))].map(n=>LKABC[n&31]).join('')});
